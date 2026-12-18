@@ -15,7 +15,6 @@ export async function classifyEmotion(text) {
     const err = await response.text();
     throw new Error(`ML sidecar error: ${err}`);
   }
-
   return await response.json(); // [{ label, score }, ...]
 }
 
@@ -29,6 +28,12 @@ export function extractText(content) {
       .trim();
   }
   if (typeof content === "object") {
+    // handle diary page format
+    if (content.leftPage || content.rightPage) {
+      const left = (content.leftPage || []).filter(Boolean).join(" ");
+      const right = (content.rightPage || []).filter(Boolean).join(" ");
+      return `${left} ${right}`.trim();
+    }
     return (content.text || content.body || content.content || "").trim();
   }
   return "";

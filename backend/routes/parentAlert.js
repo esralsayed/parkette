@@ -36,7 +36,7 @@ const parentAlertSchema = new Schema(
 
     // For emotion alerts
     diaryEntryId:  { type: Schema.Types.ObjectId, ref: "DiaryEntry", default: null },
-    severity:      { type: String, enum: ["mild", "moderate", "severe", null], default: null },
+    severity:      { type: String, enum: ["low", "medium", "high", null], default: null },
     topEmotion:    { type: String, default: null },
     confidence:    { type: Number, default: null },
 
