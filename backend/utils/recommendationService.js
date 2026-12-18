@@ -259,7 +259,8 @@ Respond with ONLY this JSON, no markdown:
       Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
     },
     body: JSON.stringify({
-      model: "llama-3.3-70b-versatile",
+      model: "openai/gpt-oss-120b",
+      reasoning_effort: "low",
       messages: [
         {
           role: "system",
@@ -268,7 +269,7 @@ Respond with ONLY this JSON, no markdown:
         { role: "user", content: prompt },
       ],
       temperature: 0.2,
-      max_tokens: 150,
+      max_tokens: 1000, // includes the model's reasoning tokens
     }),
   });
 

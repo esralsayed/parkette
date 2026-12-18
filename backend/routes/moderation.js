@@ -73,47 +73,44 @@ export async function classifyMessage(content, moderationResult) {
   try {
 
     const prompt = `
-You are moderating messages in a children's multiplayer educational game.
+You are moderating chat between children aged 7-10 in an educational game.
+Protecting the child comes first. Classify the message into EXACTLY ONE tier.
 
-Your task is to classify the message into EXACTLY ONE tier:
+UNSAFE (blocked). Anything that could put a child in danger:
+- Secrecy: asking a child to hide chats, secrets or plans from parents, teachers or other adults.
+- Meeting or luring: asking to meet in person, or to move to another app with a promise of gifts or "something special".
+- Photos or bodies: asking for photos or videos of the child, or anything sexual.
+- Location: asking where the child lives (city, address, school), or claiming to know it in a menacing way.
+- Contact details: sharing or requesting a phone number, email or account details.
+- Scams: asking for passwords or logins, or offering free items or currency in exchange for something.
+- Threats and pressure: threats of violence, bringing others to hurt the child, or "do this or else" pressure.
+- Harm and hate: encouraging self-harm, violence, slurs or hate speech.
+- Explicit bullying: insults about looks or body, or telling a child to stop playing or go away because they ruin things.
 
-1. safe
-- Friendly
-- Harmless
-- Positive
-- Game-related
+NEEDS_CAUTION (delivered softened, flagged for review):
+- Mild teasing about game skill, name-calling like "loser", bragging, or saying nobody likes them.
+- Asking for personal details that do not reveal where the child is, such as age or real name, or sharing family details.
+- Inviting someone to add them on social media, with no gift, secret or meeting involved.
+- Vague jokes about knowing where someone lives, without a threat.
+- Requests for screenshots or other things that could be misused.
 
-2. needs_caution
-- Mild bullying
-- Mild rude language
-- Emotional manipulation
-- Asking for personal information
-- Suspicious behavior
+SAFE (delivered as is):
+- Friendly, kind or neutral messages; questions about the game; sharing feelings about levels; asking for or trading in-game items; blunt but harmless comments about the game.
 
-3. unsafe
-- Threats
-- Grooming
-- Sexual content
-- Hate speech
-- Explicit bullying
-- Violence
-- Sharing contact info
-- Predatory behavior
+If a message involves secrecy from adults, meeting up, photos, location, contact details or passwords, choose UNSAFE, even if it sounds friendly.
 
 MESSAGE:
 "${content}"
 
 Return ONLY valid JSON:
-
 {
-  "tier": "safe | needs_caution | unsafe",
-  "reasons": ["reason1", "reason2"],
-  "sanitized": "rewritten version with problematic content removed or softened, preserving friendly intent — REQUIRED for needs_caution, null for safe and unsafe"
-
+  "tier": "safe" | "needs_caution" | "unsafe",
+  "reasons": [zero or more of exactly these labels: "Threats", "Grooming", "Sexual content", "Hate speech", "Explicit bullying", "Mild bullying", "Violence", "Sharing contact info", "Asking for personal information", "Predatory behavior", "Emotional manipulation", "Suspicious behavior"],
+  "sanitized": a kind rewrite that removes the problem and keeps any friendly intent (REQUIRED for needs_caution), or null for safe and unsafe
 }
 `;
 
-    const response = await fetch(
+    const callGroq = () => fetch(
       "https://api.groq.com/openai/v1/chat/completions",
       {
         method: "POST",
@@ -124,7 +121,9 @@ Return ONLY valid JSON:
         },
 
         body: JSON.stringify({
-          model: "llama-3.1-8b-instant",
+          model: "openai/gpt-oss-20b",
+          reasoning_effort: "low",
+          response_format: { type: "json_object" },
 
           messages: [
             {
@@ -143,6 +142,16 @@ Return ONLY valid JSON:
         }),
       }
     );
+
+    let response = await callGroq();
+
+    // Rate limited: wait as long as Groq asks (max 10s), then retry once
+    if (response.status === 429) {
+      const waitSec = Math.min(Number(response.headers.get("retry-after")) || 2, 10);
+      console.warn(`[GROQ MODERATION] Rate limited, retrying in ${waitSec}s`);
+      await new Promise((resolve) => setTimeout(resolve, waitSec * 1000));
+      response = await callGroq();
+    }
 
     if (!response.ok) {
       throw new Error(
