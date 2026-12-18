@@ -38,11 +38,9 @@ Parents create and manage their children's accounts, follow progress and perform
 
 ## Screenshots
 
-<!-- Add images to docs/screenshots/ and update the paths below. -->
-
-| Welcome | Game chapter | Diary |
+| Child dashboard | Game chapter | Diary |
 |---|---|---|
-| ![Welcome](docs/screenshots/welcome.png) | ![Game](docs/screenshots/game.png) | ![Diary](docs/screenshots/diary.png) |
+| ![Child dashboard](docs/screenshots/welcome.png) | ![Game](docs/screenshots/game.png) | ![Diary](docs/screenshots/diary.png) |
 
 | Community | Avatar | Parent dashboard |
 |---|---|---|
