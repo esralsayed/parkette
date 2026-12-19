@@ -1,7 +1,7 @@
 import { useIsMobile } from '@/constants/responsive';
 import { AppColors, AppFonts, Spacing } from '@/constants/theme';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useRouter } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import {
   Image,
@@ -29,6 +29,15 @@ const NavBar: React.FC<NavBarProps> = ({ onLogout }) => {
   const avatarSource = resolveAvatarImage(miniAvatar) ?? resolveAvatarImage('girl_hair1_skin1')!;
   const router = useRouter();
   const isMobile = useIsMobile();
+  // Which section we're in, for the highlighted pill (Figma navbar)
+  const path = usePathname().toLowerCase();
+  const section =
+    path.startsWith('/protected/game') || path.startsWith('/protected/chapters') || path.startsWith('/game') ? 'game'
+    : path.startsWith('/protected/community') || path.startsWith('/community') ? 'community'
+    : path.startsWith('/protected/diary') || path.startsWith('/diary') ? 'diary'
+    : null;
+  const linkStyle = (name: string) => [styles.navLink, section === name && styles.navLinkActive];
+  const pillStyle = (name: string) => [styles.navPill, section === name && styles.navPillActive];
   const [showDropdown, setShowDropdown] = useState(false);
   const [avatarLayout, setAvatarLayout] = useState({ x: 0, y: 0, width: 0, height: 0 });
   const avatarRef = useRef<View>(null);
@@ -57,10 +66,11 @@ const NavBar: React.FC<NavBarProps> = ({ onLogout }) => {
 
   const navLinks = (
       <View style={isMobile ? styles.navLinksMobile : styles.navLinks}>
-        <TouchableOpacity onPress={() => router.push('/protected/Game')}>
-          <Text style={styles.navLink}>Game</Text>
+        <TouchableOpacity style={pillStyle('game')} onPress={() => router.push('/protected/Game')}>
+          <Text style={linkStyle('game')}>Game</Text>
         </TouchableOpacity>
         <TouchableOpacity
+        style={pillStyle('community')}
         onPress={() => {
           if (communitySession) {
             router.push('/community/components/communityLanding');
@@ -69,10 +79,10 @@ const NavBar: React.FC<NavBarProps> = ({ onLogout }) => {
           }
         }}
       >
-          <Text style={styles.navLink}>Community</Text>
+          <Text style={linkStyle('community')}>Community</Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={() => router.push('/protected/Diary')}>
-          <Text style={styles.navLink}>Diary</Text>
+        <TouchableOpacity style={pillStyle('diary')} onPress={() => router.push('/protected/Diary')}>
+          <Text style={linkStyle('diary')}>Diary</Text>
         </TouchableOpacity>
       </View>
   );
@@ -211,7 +221,7 @@ const styles = StyleSheet.create({
     width: '100%',
     flexDirection: 'row',
     justifyContent: 'center',
-    gap: 28,
+    gap: 12,
   },
   navActionsMobile: {
     gap: Spacing.md,
@@ -230,7 +240,7 @@ const styles = StyleSheet.create({
   },
   navLinks: {
     flexDirection: 'row',
-    gap: 16,
+    gap: 6,
     position: 'absolute',
     left: 0,
     right: 0,
@@ -240,6 +250,17 @@ const styles = StyleSheet.create({
     color: AppColors.lilac,
     fontSize: 16,
     fontFamily: AppFonts.title.fontFamily,
+  },
+  navPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 4,
+  },
+  navPillActive: {
+    backgroundColor: AppColors.lilac,
+  },
+  navLinkActive: {
+    color: AppColors.blue,
   },
   navActions: {
     flexDirection: 'row',
