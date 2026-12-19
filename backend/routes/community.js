@@ -1,5 +1,5 @@
 import express from "express";
-import { io, userSocketMap } from "../app.js";
+import { publish } from "../utils/events.js";
 import { CommunityPost, Message } from "../models/Chat/community.js";
 import { User } from "../models/User.js";
 const communityroutes = express.Router(); 
@@ -248,22 +248,16 @@ communityroutes.post("/messages/send", async (req, res) => {
 
     // Deliver if safe OR needs_caution (but send sanitized version to receiver)
     if (!isBlocked) {
-      const socketId = userSocketMap.get(receiverId.toString());
-      console.log("[send] receiverId:", receiverId.toString());
-console.log("[send] socketId:", socketId);
-console.log("[send] full map:", Object.fromEntries(userSocketMap));
-      if (socketId) {
-        // For needs_caution, emit sanitized content to receiver, not the original
-        const deliveredContent =
-          needsReview && classification.sanitized?.trim()?.length > 0
-            ? classification.sanitized
-            : content;
+      // For needs_caution, deliver sanitized content to receiver, not the original
+      const deliveredContent =
+        needsReview && classification.sanitized?.trim()?.length > 0
+          ? classification.sanitized
+          : content;
 
-        io.to(socketId).emit("new_message", {
-          ...msg.toObject(),
-          content: deliveredContent, // ✅ receiver sees sanitized version
-        });
-      }
+      await publish([receiverId], "new_message", {
+        ...msg.toObject(),
+        content: deliveredContent, // ✅ receiver sees sanitized version
+      });
     }
 
     //send alert
@@ -310,8 +304,6 @@ communityroutes.post("/session/create", async (req, res) => {
 
      console.log("hostId:", hostId);
     console.log("friendIds:", friendIds);
-    console.log("userSocketMap:", Object.fromEntries(userSocketMap));
-
     const session = new Session({
       host: hostId,
       participants: [hostId, ...friendIds]
@@ -323,18 +315,9 @@ communityroutes.post("/session/create", async (req, res) => {
     const sessionId = session._id.toString();
 
     // Notify all participants
-    session.participants.forEach(p => {
-      const socketId = userSocketMap.get(p._id.toString());
-      if (socketId) {
-        io.to(socketId).emit('session_created', {
-          sessionId,
-          session: session
-        });
-const socket = io.sockets.sockets.get(socketId);
-if (socket) {
-  socket.join(sessionId);
-}
-      }
+    await publish(session.participants.map(p => p._id), "session_created", {
+      sessionId,
+      session: session.toObject(),
     });
 
     return res.status(201).json({ session });
@@ -348,7 +331,6 @@ communityroutes.post("/session/post", async (req, res) => {
   try {
     console.log(req.body);
     const { sessionId, senderId, content, type } = req.body;
-    console.log("[SESSION POST] sockets in room:", io.sockets.adapter.rooms.get(sessionId));
 
     if (!sessionId || !senderId || !content || !type) 
       return res.status(400).json({ message: "Missing required fields" });
@@ -361,8 +343,9 @@ communityroutes.post("/session/post", async (req, res) => {
         isVisible: true                           // ← was = instead of :
       });
 
-      // Broadcast to everyone in the session room
-      io.to(sessionId).emit("session_emoji", {
+      // Broadcast to everyone in the session
+      const session = await Session.findById(sessionId).select("participants").lean();
+      await publish(session?.participants ?? [], "session_emoji", {
         senderId,
         content,
         postId: post._id,
@@ -423,10 +406,11 @@ communityroutes.post("/session/leave", async (req, res) => {
       await session.save();
     }
 
-    // Notify others
-    io.to(sessionId).emit("member_left", { 
-      userId, 
-      message: "A player left the community" 
+    // Notify the remaining participants
+    await publish(session.participants, "member_left", {
+      userId,
+      sessionId,
+      message: "A player left the community"
     });
 
     return res.status(200).json({ success: true });

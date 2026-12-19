@@ -1,13 +1,10 @@
 import dotenv from "dotenv";
 dotenv.config();
 
-// import { spawn } from "child_process";
 import cors from "cors";
 import express from "express";
-import { createServer } from 'http';
-// import path from "path";
-import { Server } from 'socket.io';
-// import { fileURLToPath } from "url";
+import path from "path";
+import { fileURLToPath } from "url";
 import { connectDB } from "./db.js";
 import authRoutes from "./routes/auth.js";
 import avatarRoutes from "./routes/avatar.js";
@@ -15,55 +12,18 @@ import calendarRouter from "./routes/calender.js";
 import chapterroutes from "./routes/chapters.js";
 import communityroutes from "./routes/community.js";
 import diaryroutes from "./routes/diary.js";
+import eventsRouter from "./routes/events.js";
 import levelroutes from "./routes/levels.js";
 import ParentRouter from "./routes/parentAlert.js";
 import performanceRouter from "./routes/performance.js";
 import router from "./routes/progress.js";
 import recRouter from "./routes/recommend.js";
-// import { checkSidecarHealth } from "./utils/emotionAnalyser.js";
+import { checkSidecarHealth } from "./utils/emotionAnalyser.js";
 
-// const __filename = fileURLToPath(import.meta.url);
-// const __dirname = path.dirname(__filename);
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 const app = express();
-const httpServer = createServer(app); 
-const io = new Server(httpServer, {
-  cors: {
-    origin: ['http://localhost:8081', 'https://parkette.vercel.app'],
-    credentials: true
-  }
-});
 const PORT = process.env.PORT || 5000;
-
-const userSocketMap = new Map();
-
-// in your socket setup (app.js or wherever io is configured)
-io.on("connection", (socket) => {
-  console.log("[socket connected]", socket.id);
-
-  socket.on("register", (userId) => {
-    userSocketMap.set(userId.toString()); // ← .toString() is the key fix
-    userSocketMap.set(userId.toString(), socket.id);
-    console.log("[register] userId:", userId, "→ socket:", socket.id);
-    console.log("[userSocketMap now]:", Object.fromEntries(userSocketMap));
-  });
-
-  socket.on("join_session", (id) => socket.join(id));
-
-  socket.on("disconnect", () => {
-    console.log("[disconnect] socket:", socket.id);
-    for (const [uid, sid] of userSocketMap.entries()) {
-      if (sid === socket.id) {
-        userSocketMap.delete(uid);
-        console.log("[unregistered] userId:", uid);
-        break;
-      }
-    }
-    console.log("[userSocketMap after disconnect]:", Object.fromEntries(userSocketMap));
-  });
-});
-
-// Make io and the map available to routes
-export { io, userSocketMap };
 
 // Connect to database
 connectDB();
@@ -77,13 +37,14 @@ app.use(express.json());
 
 // Routes
 app.use("/api/auth", authRoutes);
-app.use("/api/chapters" , chapterroutes); 
+app.use("/api/chapters" , chapterroutes);
 app.use("/api/levels", levelroutes);
 app.use("/api/progress", router);
 app.use("/api/performance", performanceRouter);
 app.use("/api/diary",diaryroutes);
 app.use("/api/community" , communityroutes);
-app.use("/api/avatar", avatarRoutes); 
+app.use("/api/events", eventsRouter); // real-time events, picked up by client polling
+app.use("/api/avatar", avatarRoutes);
 app.use("/api/recommend", recRouter)
 app.use("/api/calender", calendarRouter);
 app.use("/api/parent", ParentRouter);
@@ -92,68 +53,68 @@ app.get("/api/health", (req, res) => {
   res.json({ message: "Server is running" });
 });
 
-//Emotion analysis 
-// function startMLSidecar() {
-//   return new Promise((resolve, reject) => {
-//     const sidecar = spawn("python", [
-//       path.join(__dirname, "ml", "emotion.py")
-//     ]);
+// ── Emotion analysis (optional, local only) ──────────────────────
+// Set ENABLE_ML_SIDECAR=true to run the Python emotion model next to the
+// server. Without it, diary entries still save; emotion alerts are skipped.
+async function startMLSidecar() {
+  const { spawn } = await import("child_process");
 
-//     sidecar.stdout.on("data", (data) => {
-//       const msg = data.toString();
-//       console.log(`[ML] ${msg.trim()}`);
+  return new Promise((resolve, reject) => {
+    const sidecar = spawn("python", [
+      path.join(__dirname, "ml", "emotion.py")
+    ]);
 
-//       // Resolve once the model confirms it's ready
-//       if (msg.includes("Model ready")) resolve(sidecar);
-//     });
+    sidecar.stdout.on("data", (data) => {
+      const msg = data.toString();
+      console.log(`[ML] ${msg.trim()}`);
 
-//     sidecar.stderr.on("data", (data) => {
-//       // transformers logs to stderr by default — not always an error
-//       console.log(`[ML stderr] ${data.toString().trim()}`);
-//     });
+      // Resolve once the model confirms it's ready
+      if (msg.includes("Model ready")) resolve(sidecar);
+    });
 
-//     sidecar.on("error", (err) => {
-//       console.error("Failed to start ML sidecar:", err);
-//       reject(err);
-//     });
+    sidecar.stderr.on("data", (data) => {
+      // transformers logs to stderr by default — not always an error
+      console.log(`[ML stderr] ${data.toString().trim()}`);
+    });
 
-//     sidecar.on("close", (code) => {
-//       if (code !== 0) {
-//         console.error(`ML sidecar exited with code ${code}`);
-//       }
-//     });
+    sidecar.on("error", (err) => {
+      console.error("Failed to start ML sidecar:", err);
+      reject(err);
+    });
 
-//     // Fallback: if model takes too long to log "Model ready",
-//     // resolve anyway after 30s (transformers logs go to stderr)
-//     setTimeout(() => resolve(sidecar), 30000);
-//   });
-// }
+    sidecar.on("close", (code) => {
+      if (code !== 0) {
+        console.error(`ML sidecar exited with code ${code}`);
+      }
+    });
 
-// async function bootstrap() {
-//   console.log("Starting ML sidecar...");
-//   await startMLSidecar();
+    // Fallback: if model takes too long to log "Model ready",
+    // resolve anyway after 30s (transformers logs go to stderr)
+    setTimeout(() => resolve(sidecar), 30000);
+  });
+}
 
-//   // Confirm it's actually reachable
-//   const healthy = await checkSidecarHealth();
-//   if (!healthy) {
-//     console.error("ML sidecar health check failed — exiting.");
-//     process.exit(1);
-//   }
+async function bootstrapML() {
+  try {
+    console.log("Starting ML sidecar...");
+    await startMLSidecar();
+    const healthy = await checkSidecarHealth();
+    console.log(healthy
+      ? "ML sidecar is up and healthy."
+      : "ML sidecar health check failed. Emotion alerts are disabled.");
+  } catch {
+    console.warn("ML sidecar could not start. Emotion alerts are disabled.");
+  }
+}
 
-//   console.log("ML sidecar is up and healthy.");
-//   app.listen(process.env.PORT || 3000, () => {
-//       console.log(`Server running on port ${process.env.PORT || 3000}`);
-//     });
-// }
+// On Vercel the app runs as a serverless function: Vercel imports it and
+// handles requests itself. Locally, start a normal server.
+if (!process.env.VERCEL) {
+  if (process.env.ENABLE_ML_SIDECAR === "true") bootstrapML();
 
-// bootstrap();
+  app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+  });
+}
 
-// app.listen(PORT, () => {
-//   console.log(`Server running on port ${PORT}`);
-// });
-
-// httpServer.listen(3000); 
-
-httpServer.listen(PORT, () => {
-  console.log(`Server + Socket.IO running on port ${PORT}`);
-});
+export default app;

@@ -51,17 +51,17 @@ Parents create and manage their children's accounts, follow progress and perform
 | Feature | Approach |
 |---|---|
 | Diary emotion detection | A transformer model (`emotion-english-distilroberta-base`) that scores each entry for seven emotions |
-| Level simplification | Groq · Llama 3.1 8B rewrites a level's dialog in simpler language |
-| Personalized recommendations | Groq · Llama 3.3 70B, using the child's performance history |
-| Chat moderation | OpenAI moderation, then a Llama-based classifier that sorts messages as safe, needs caution, or unsafe |
+| Level simplification | Groq · GPT-OSS 20B rewrites a level's dialog in simpler language |
+| Personalized recommendations | Groq · GPT-OSS 120B, using the child's performance history |
+| Chat moderation | OpenAI moderation, then a GPT-OSS classifier that sorts messages as safe, needs caution, or unsafe |
 
 ## Tech stack
 
-**Frontend:** React Native · Expo · Expo Router · TypeScript · Zustand · React Native SVG · Socket.IO client
+**Frontend:** React Native · Expo · Expo Router · TypeScript · Zustand · React Native SVG
 
-**Backend:** Node.js · Express · Socket.IO · MongoDB · Mongoose · JWT authentication · email OTP verification
+**Backend:** Node.js · Express · MongoDB · Mongoose · JWT authentication · email OTP verification
 
-**AI / ML:** Hugging Face Transformers · PyTorch · Groq (Llama 3) · OpenAI Moderation
+**AI / ML:** Hugging Face Transformers · PyTorch · Groq (GPT-OSS) · OpenAI Moderation
 
 ## Team
 
