@@ -30,7 +30,13 @@ connectDB();
 
 // Middleware
 app.use(cors({
-  origin: ['http://localhost:8081', 'https://parkette.vercel.app' , 'http://127.0.0.1:5500'],
+  origin: [
+    'http://localhost:8081',
+    'http://127.0.0.1:5500',
+    'https://parkette.vercel.app',
+    // Vercel's per-deployment and preview addresses for this account's projects
+    /^https:\/\/parkette-[a-z0-9-]+-esralsayeds-projects\.vercel\.app$/,
+  ],
   credentials: true
 }));
 app.use(express.json());
