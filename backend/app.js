@@ -25,8 +25,8 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Connect to database
-connectDB();
+// Start connecting right away; requests below wait for it
+connectDB().catch(() => {});
 
 // Middleware
 app.use(cors({
@@ -41,6 +41,22 @@ app.use(cors({
 }));
 app.use(express.json());
 
+// Health check (does not need the database)
+app.get("/api/health", (req, res) => {
+  res.json({ message: "Server is running" });
+});
+
+// Make sure the database is connected before any route runs. If connecting
+// fails, answer quickly with 503; the next request tries to connect again.
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch {
+    res.status(503).json({ message: "Database unavailable, please try again" });
+  }
+});
+
 // Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/chapters" , chapterroutes);
@@ -54,10 +70,6 @@ app.use("/api/avatar", avatarRoutes);
 app.use("/api/recommend", recRouter)
 app.use("/api/calender", calendarRouter);
 app.use("/api/parent", ParentRouter);
-// Health check
-app.get("/api/health", (req, res) => {
-  res.json({ message: "Server is running" });
-});
 
 // ── Emotion analysis (optional, local only) ──────────────────────
 // Set ENABLE_ML_SIDECAR=true to run the Python emotion model next to the
