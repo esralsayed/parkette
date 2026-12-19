@@ -1,5 +1,6 @@
 import express from "express";
 import Chapter from "../models/content agent/Chapter.js";
+import Level from "../models/content agent/Level.js";
 import Progress from "../models/content agent/Progress.js";
 import { User } from "../models/User.js";
 
@@ -14,6 +15,12 @@ chapterroutes.get("/", async (req, res) => {
 
     const chapters = await Chapter.find().sort({ unlockedOn: 1 });
     const progress = await Progress.findOne({ userId });
+
+    // Levels point to their chapter (chapter.levels is not kept in sync), so count them here
+    const levelCounts = await Level.aggregate([
+      { $group: { _id: "$chapterId", count: { $sum: 1 } } },
+    ]);
+    const levelCountMap = new Map(levelCounts.map((l) => [String(l._id), l.count]));
 
     // map chapterId -> chapterProgress status for quick lookup
     const chapterProgressMap = new Map(
@@ -35,7 +42,7 @@ chapterroutes.get("/", async (req, res) => {
         title: chapter.title,
         description: chapter.description,
         unlockedOn: chapter.unlockedOn,
-        levelCount: chapter.levels?.length ?? 0,
+        levelCount: levelCountMap.get(chapter._id.toString()) ?? chapter.levels?.length ?? 0,
         unlocked: unlockedByLevel || unlockedByRecommendation,
         // progress info (null if never started)
         status: cp?.status ?? "locked",

@@ -100,7 +100,7 @@ const Chapters = () => {
             id: String(chapter.id ?? chapter._id),
             title: chapter.title || chapter.name || "Untitled Chapter",
             description: chapter.description,
-            levelCount: chapter.levels?.length ?? chapter.levelCount ?? 0,
+            levelCount: chapter.levelCount ?? chapter.levels?.length ?? 0,
             unlocked: chapter.unlockedOn,
           }))
         );
