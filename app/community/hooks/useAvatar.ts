@@ -5,8 +5,10 @@ export type ActiveWindow = 'hair' | 'skin' | 'top' | 'bottom' | 'feet' | 'access
 
 export function useAvatar() {
     const [activeWindow, setActiveWindow] = useState<ActiveWindow>(null); 
-    const [selectedSkin, setSelectedSkin] = useState<string | null>(null);
-    const [selectedHair, setSelectedHair] = useState<string | null>(null);
+    // Start with the same look the dashboard shows when nothing is saved yet
+    // (girl_hair1_skin1), instead of a bald character
+    const [selectedSkin, setSelectedSkin] = useState<string | null>('skin1');
+    const [selectedHair, setSelectedHair] = useState<string | null>('hair1');
     const [selectedGender, setSelectedGender] = useState<'girl' | 'boy'>('girl');
     const [saving, setSaving] = useState(false);
     const [saveError, setSaveError] = useState<string | null>(null);

@@ -155,8 +155,8 @@ const ACTION_OPTIONS: ActionOption[] =  [
 
   function toggleGender() {
   setSelectedGender(g => g === 'girl' ? 'boy' : 'girl');
-  setSelectedHair(null); // reset hair when switching
-  setSelectedSkin(null);
+  setSelectedHair('hair1'); // hair styles differ per gender, so start from the first one
+  // skin tones are shared, keep the one already picked
 }
 
 console.log("inside main1", selectedHair); 

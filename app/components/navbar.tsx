@@ -25,7 +25,8 @@ const NavBar: React.FC<NavBarProps> = ({ onLogout }) => {
   const userName = useSessionStore((s) => s.user?.name);
   const level = useSessionStore((s) => s.user?.level);
   const miniAvatar = useSessionStore((s) => s.user?.avatar?.miniAvatar ?? null);
-  const avatarSource = resolveAvatarImage(miniAvatar) ?? require('../../assets/images/profilepic.png');
+  // Same default look as the dashboard when no avatar has been saved yet
+  const avatarSource = resolveAvatarImage(miniAvatar) ?? resolveAvatarImage('girl_hair1_skin1')!;
   const router = useRouter();
   const isMobile = useIsMobile();
   const [showDropdown, setShowDropdown] = useState(false);
