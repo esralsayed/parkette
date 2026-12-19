@@ -14,13 +14,17 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from "react-native";
+import { useIsMobile } from "@/constants/responsive";
+import BackArrow from "@/assets/svgs/game/left arrow.svg";
 // Uncomment when you add your SVG background:
 import BackgroundSVG from "@/assets/svgs/game/Background.svg";
 import NavBar from "../components/navbar";
 
 const APIURL = `${process.env.EXPO_PUBLIC_API_URL}/api/levels` || "http://localhost:5000/api/levels";
+const CHAPTERS_URL = `${process.env.EXPO_PUBLIC_API_URL}/api/chapters`;
 
 type Level = {
   id: string;
@@ -72,10 +76,10 @@ const lockStyles = StyleSheet.create({
 });
 
 // ── Stars ────────────────────────────────────────────────────────────────────
-const StarRow = ({ count }: { count: number }) => (
+const StarRow = ({ count, size = 22 }: { count: number; size?: number }) => (
   <View style={starStyles.row}>
     {[1, 2, 3].map((i) => (
-      <Text key={i} style={[starStyles.star, i <= count && starStyles.filled]}>
+      <Text key={i} style={[starStyles.star, { fontSize: size }, i <= count && starStyles.filled]}>
         ★
       </Text>
     ))}
@@ -84,7 +88,8 @@ const StarRow = ({ count }: { count: number }) => (
 
 const starStyles = StyleSheet.create({
   row: { flexDirection: "row", gap: 2, marginBottom: Spacing.xs },
-  star: { fontSize: 22, color: AppColors.lilacMid, ...AppFonts.bodySmall },
+  // empty stars in light lilac so they show on the purple passed card
+  star: { fontSize: 22, color: AppColors.lilacLight, ...AppFonts.bodySmall },
   filled: { color: "#F5C842" },
 });
 
@@ -98,6 +103,10 @@ const LevelsScreen = () => {
   const [userId, setUserId] = useState<string | null>(null);
   const [levels, setLevels] = useState<Level[]>([]);
   const [loading, setLoading] = useState(true);
+  // chapter name + number for the banner (also works when the page is opened by URL)
+  const [chapterInfo, setChapterInfo] = useState<{ title: string; number: number } | null>(null);
+  const isMobile = useIsMobile();
+  const { height } = useWindowDimensions();
 
   useEffect(() => {
     const loadUser = async () => {
@@ -132,19 +141,49 @@ const LevelsScreen = () => {
     fetchLevels();
   }, [userId, chapterId]);
 
+  useEffect(() => {
+    if (!userId || !chapterId) return;
+    fetch(`${CHAPTERS_URL}?userId=${userId}`)
+      .then((r) => r.json())
+      .then((data) => {
+        const list: { id: string; title: string }[] = Array.isArray(data.chapters) ? data.chapters : [];
+        const i = list.findIndex((c) => c.id === chapterId);
+        if (i >= 0) setChapterInfo({ title: list[i].title, number: i + 1 });
+      })
+      .catch(() => {});
+  }, [userId, chapterId]);
+
+  const bannerTitle = chapterInfo?.title || chapterTitle || "Levels";
+  const cardSize = isMobile ? 88 : 124;
+
   return (
     <View style={styles.root}>
       <NavBar />
       {/* SVG background — drop your component here */}
-      <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
+      {/* taller than the screen so the garden sits lower; the bottom gets cut off */}
+      <View style={styles.background} pointerEvents="none">
         <BackgroundSVG width="100%" height="100%" preserveAspectRatio="xMidYMid slice" /> 
       </View>
 
-      {/* Chapter title banner */}
-      <View style={styles.titleBanner}>
-        <Text style={styles.titleText}>
-          "{chapterTitle || "Levels"}"
-        </Text>
+      {/* Back to chapters + chapter title banner */}
+      <View style={[styles.topRow, isMobile && m.topRow]}>
+        <TouchableOpacity
+          style={[styles.backButton, isMobile && m.backButton]}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace("/protected/chapters"))}
+          accessibilityLabel="Back to chapters"
+        >
+          <BackArrow width={isMobile ? 44 : 60} height={isMobile ? 26 : 36} />
+          <Text style={[styles.backText, isMobile && m.backText]}>Chapters</Text>
+        </TouchableOpacity>
+
+        <View style={[styles.titleBanner, isMobile && m.titleBanner]}>
+          {chapterInfo && (
+            <Text style={[styles.chapterLabel, isMobile && m.chapterLabel]}>Chapter {chapterInfo.number}</Text>
+          )}
+          <Text style={[styles.titleText, isMobile && m.titleText]} numberOfLines={1}>
+            {bannerTitle}
+          </Text>
+        </View>
       </View>
 
       {loading ? (
@@ -153,7 +192,8 @@ const LevelsScreen = () => {
         </View>
       ) : (
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          // sit the levels in the sky, just above the ground
+          contentContainerStyle={[styles.scrollContent, { paddingBottom: height * (isMobile ? 0.34 : 0.3) }]}
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.grid}>
@@ -162,6 +202,7 @@ const LevelsScreen = () => {
                 key={level.id}
                 style={[
                   styles.levelCard,
+                  { width: cardSize, height: cardSize },
                   level.passed && styles.levelCardPassed,
                   !level.unlocked && styles.levelCardLocked,
                 ]}
@@ -180,11 +221,12 @@ const LevelsScreen = () => {
                 disabled={!level.unlocked}
                 activeOpacity={level.unlocked ? 0.75 : 1}
               >
-                {level.passed && <StarRow count={level.starsEarned} />}
+                {level.passed && <StarRow count={level.starsEarned} size={isMobile ? 22 : 32} />}
 
                 <Text
                   style={[
                     styles.levelNumber,
+                    isMobile && m.levelNumber,
                     !level.unlocked && styles.levelNumberLocked,
                   ]}
                 >
@@ -192,7 +234,7 @@ const LevelsScreen = () => {
                 </Text>
 
                 {!level.unlocked && (
-                  <View style={styles.lockOverlay}>
+                  <View style={[styles.lockOverlay, !isMobile && { top: Spacing.sm, right: Spacing.sm }]}>
                     <LockIcon />
                   </View>
                 )}
@@ -214,25 +256,59 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: AppColors.lilac,
+    overflow: "hidden",
+  },
+  background: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: "-18%",
   },
 
-  // Title banner
-  titleBanner: {
-    alignSelf: "center",
-    backgroundColor: "rgba(255,255,255,0.12)",
-    borderWidth: ButtonStyles.level.borderWidth,
-    borderColor: AppColors.lilac,
-    borderRadius: ButtonStyles.level.borderRadius,
-    paddingHorizontal: Spacing.xxl,
-    paddingVertical: Spacing.sm,
-    marginBottom: Spacing.xl,
+  // Back button on the left, banner centred
+  topRow: {
     marginTop: Spacing.xl,
     marginHorizontal: Spacing.lg,
-    shadowColor: AppColors.lilac,
-    shadowOffset: { width: 4, height: 4 },
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  backButton: {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.xs,
+    padding: Spacing.xs,
+    zIndex: 2,
+  },
+  backText: {
+    ...AppFonts.body,
+    fontSize: 24,
+    color: AppColors.blue,
+  },
+  titleBanner: {
+    alignSelf: "center",
+    alignItems: "center",
+    backgroundColor: AppColors.lilac,
+    borderWidth: 3,
+    borderColor: AppColors.blue,
+    borderRadius: ButtonStyles.level.borderRadius,
+    paddingHorizontal: Spacing.xxl,
+    paddingVertical: Spacing.md,
+    maxWidth: "70%",
+    shadowColor: AppColors.blue,
+    shadowOffset: { width: 6, height: 6 },
     shadowOpacity: 1,
     shadowRadius: 0,
     elevation: 4,
+  },
+  chapterLabel: {
+    ...AppFonts.body,
+    fontSize: 26,
+    color: AppColors.blue,
+    textAlign: "center",
   },
   titleText: {
     ...AppFonts.header,
@@ -249,13 +325,15 @@ const styles = StyleSheet.create({
 
   // Grid
   scrollContent: {
+    flexGrow: 1,
+    justifyContent: "center",
     paddingHorizontal: Spacing.lg,
-    paddingBottom: Spacing.xxl,
+    paddingTop: Spacing.lg,
   },
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: Spacing.lg + 4,
+    gap: Spacing.xl,
     justifyContent: "center",
   },
 
@@ -290,7 +368,8 @@ const styles = StyleSheet.create({
   // Level number
   levelNumber: {
     ...AppFonts.body,
-    fontSize: AppFontSizes.super,
+    fontSize: 104,
+    lineHeight: 86,
     color: AppColors.blue,
   },
   levelNumberLocked: {
@@ -303,4 +382,27 @@ const styles = StyleSheet.create({
     top: Spacing.xs,
     right: Spacing.xs,
   },
+});
+
+// Phone overrides
+const m = StyleSheet.create({
+  topRow: {
+    marginTop: Spacing.md,
+    marginHorizontal: Spacing.md,
+  },
+  // on phones the back button sits above the banner instead of beside it
+  backButton: {
+    position: "relative",
+    alignSelf: "flex-start",
+    marginBottom: Spacing.sm,
+  },
+  backText: { fontSize: 18 },
+  titleBanner: {
+    maxWidth: "100%",
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
+  },
+  chapterLabel: { fontSize: 18 },
+  titleText: { fontSize: 34 },
+  levelNumber: { fontSize: 68, lineHeight: 56 },
 });
