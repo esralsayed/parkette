@@ -252,7 +252,9 @@ router.get('/:userId', async (req, res) => {
     const progress = await Progress.findOne({ userId })
       .populate('levelProgress.levelId')
       .populate('chapterProgress.chapterId')
-      .populate('currentLevelId', 'title order chapterId');
+      .populate('currentLevelId', 'title order chapterId')
+      // send the chapter's details (not just its id) so the dashboard can show "Chapter 2"
+      .populate('currentChapterId', 'title unlockedOn');
 
     if (!progress) {
       return res.json({

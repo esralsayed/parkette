@@ -1,4 +1,5 @@
 import MissedSvg from '@/assets/svgs/main/Decorative Stars.svg';
+import LockSvg from '@/assets/svgs/game/Lock.svg';
 import HeartSvg from '@/assets/svgs/main/heart.svg';
 import { useIsMobile } from '@/constants/responsive';
 import { AppColors, AppFonts, AppFontSizes, ButtonStyles, CardStyles, Spacing } from '@/constants/theme';
@@ -24,6 +25,11 @@ import NavBar from '../components/navbar';
 import SecondaryButton from '../components/style/SecondaryButton';
 
 const { width } = Dimensions.get('window');
+// "YYYY-MM-DD" for the child's own day. Using the UTC date instead
+// would be off by one around midnight outside UTC.
+const localDateKey = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
 const API_URL = `${process.env.EXPO_PUBLIC_API_URL}/api` || "http://localhost:5000/api"
 
 // ─── DIARY PREVIEW CARD ──────────────────────────────────
@@ -59,12 +65,14 @@ const HeroSection = ({
   onOpenDiary,
   stats,
   miniAvatar,
+  markedDates = {},
 }: {
   userName: string;
   onOpenCalendar: () => void;
   onOpenDiary: () => void;
   stats: { totalDaysSinceJoin: number | null; missedDays: number; favoriteDays: number } | null;
   miniAvatar: string | null;
+  markedDates?: Record<string, { isFavorite?: boolean; isMissed?: boolean }>;
 }) => {
   const today = new Date();
   const monthNames = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -74,13 +82,17 @@ const HeroSection = ({
   const avatarSource = resolveAvatarImage(miniAvatar) ?? fallback;
   const isMobile = useIsMobile();
 
-  const days = [-2, -1, 0, 1, 2].map((offset) => {
+  // A week around today, with the same markers as the calendar popup
+  const days = [-3, -2, -1, 0, 1, 2, 3].map((offset) => {
     const d = new Date(today);
     d.setDate(today.getDate() + offset);
+    const mark = markedDates[localDateKey(d)];
     return {
       name: dayNames[d.getDay()],
       number: d.getDate(),
       isToday: offset === 0,
+      isFavorite: mark?.isFavorite === true,
+      isMissed: offset < 0 && mark?.isMissed === true,
     };
   });
 
@@ -150,7 +162,15 @@ const HeroSection = ({
                 <Text style={[styles.previewDayNumber, isMobile && m.calendarText, day.isToday && styles.previewDayNumberActive]}>
                   {day.number}
                 </Text>
-                {day.isToday && <View style={styles.previewDayDot} />}
+                <View style={[styles.previewMarker, day.isToday && (day.isFavorite || day.isMissed) && styles.previewMarkerOnToday]}>
+                  {day.isFavorite ? (
+                    <HeartSvg width={16} height={16} />
+                  ) : day.isMissed ? (
+                    <MissedSvg width={16} height={16} />
+                  ) : day.isToday ? (
+                    <View style={styles.previewDayDot} />
+                  ) : null}
+                </View>
               </View>
             ))}
           </View>
@@ -182,11 +202,31 @@ import HairReward from '@/assets/svgs/avatar/hairs/Hair 9.svg';
 import FeedReward from '@/assets/svgs/community/animals/dog.svg'; // fish game
 import StickerReward from '@/assets/svgs/diary/stickers/sticker8.svg'; // music sticker
 
+const REWARD_SIZE = 96;
+
 const REWARD_SVG_MAP: Record<string, React.ComponentType<any>> = {
   sticker: StickerReward,
   game:    FeedReward,
   hair:    HairReward,
 };
+
+// Chapter number (1-3) ↔ chapter id
+const CHAPTER_ORDER_TO_ID: Record<number, string> = {
+  1: '69d2f1ce4c52af68e2ff6468',
+  2: '69fddebbf6b5e57336dca3b2',
+  3: '69fde9a3f6b5e57336dca3b6',
+};
+const chapterNumberOf = (chapter: any): number | null => {
+  if (!chapter) return null;
+  if (typeof chapter.order === 'number') return chapter.order;
+  if (typeof chapter.unlockedOn === 'number') return chapter.unlockedOn;
+  // older API answers send only the id
+  const id = typeof chapter === 'string' ? chapter : chapter._id;
+  const hit = Object.entries(CHAPTER_ORDER_TO_ID).find(([, v]) => v === String(id));
+  return hit ? Number(hit[0]) : null;
+};
+
+type LevelItem = { id: string; title: string; order: number; unlocked: boolean; passed: boolean };
 
 // ─── TOKEN REWARD DISPLAY ─────────────────────────────────
 const REWARD_DEFS = [
@@ -194,6 +234,33 @@ const REWARD_DEFS = [
   { chapter: 2, icon: '🎣', label: 'Feed Game',     type: 'game'    },
   { chapter: 3, icon: '💇', label: 'New Hair',      type: 'hair'    },
 ];
+
+// A reward that isn't the one being worked on: a small box with a ✓ (unlocked) or a padlock
+const RewardTile = ({ type, label, unlocked, small }: {
+  type: string; label: string; unlocked: boolean; small?: boolean;
+}) => {
+  const TileSvg = REWARD_SVG_MAP[type];
+  const size = small ? 30 : 50;
+  return (
+    <View style={styles.rewardTileWrap}>
+      <View style={[styles.rewardTile, small && styles.rewardTileSmall, !unlocked && styles.rewardTileLocked]}>
+        {TileSvg && <TileSvg width={size} height={size} />}
+      </View>
+      <View style={[styles.rewardTileBadge, small && styles.rewardTileBadgeSmall]}>
+        {unlocked ? (
+          <View style={[styles.rewardTick, small && styles.rewardTickSmall]}>
+            <Text style={[styles.rewardTickText, small && { fontSize: 11 }]}>✓</Text>
+          </View>
+        ) : (
+          <LockSvg width={small ? 22 : 30} height={small ? 22 : 30} />
+        )}
+      </View>
+      <Text style={[styles.rewardTileLabel, small && styles.rewardTileLabelSmall, !unlocked && { opacity: 0.55 }]}>
+        {label}
+      </Text>
+    </View>
+  );
+};
 
 const TokenRewards = ({ completedChapters }: { completedChapters: number[] }) => (
   <View style={styles.tokenRow}>
@@ -273,69 +340,149 @@ const TokenRewards = ({ completedChapters }: { completedChapters: number[] }) =>
   }, [userId]);
 
   const isMobile = useIsMobile();
+
+  // Levels of the current chapter, for the ▲▼ level stack
+  const [levels, setLevels] = useState<LevelItem[]>([]);
+  const [levelIndex, setLevelIndex] = useState(0);
+  const currentChapterNo = data ? chapterNumberOf(data.currentChapter) ?? 1 : null;
+  const currentChapterId =
+    (data?.currentLevel as any)?.chapterId ?? (currentChapterNo ? CHAPTER_ORDER_TO_ID[currentChapterNo] : null);
+
+  useEffect(() => {
+    if (!userId || !currentChapterId || !data) return;
+    fetch(`${API_URL}/levels?userId=${userId}&chapterId=${currentChapterId}`)
+      .then((r) => r.json())
+      .then((res) => {
+        const list: LevelItem[] = Array.isArray(res.levels) ? res.levels : [];
+        list.sort((a, b) => a.order - b.order);
+        setLevels(list);
+        // start on the level the child is up to
+        const at = list.findIndex((l) => l.order === data.currentLevel.order);
+        setLevelIndex(at >= 0 ? at : 0);
+      })
+      .catch(() => setLevels([]));
+  }, [userId, currentChapterId, data?.currentLevel.order]);
+
   if (!data) return null;
+
+  const shown = levels[levelIndex];
+  const prevLevel = levels[levelIndex - 1];
+  const shownNumber = shown?.order ?? data.currentLevel.order;
+  const shownLocked = shown ? !shown.unlocked : false;
+  const playShown = () => {
+    if (shown && shown.unlocked) {
+      router.push({
+        pathname: '/game/levelPlayer',
+        params: { levelId: shown.id, chapterId: currentChapterId, levelTitle: shown.title },
+      });
+    } else if (!shown) {
+      router.push('/protected/chapters');
+    }
+  };
+
+  // Next reward to unlock and how far through its chapter the child is
+  const nextChapterIndex = [1, 2, 3].find((c) => !data.completedChapters.includes(c));
+  const rewardChapterId = nextChapterIndex ? CHAPTER_ORDER_TO_ID[nextChapterIndex] : null;
+  const chapterProgress = rewardChapterId
+    ? data.chapterProgressMap?.[rewardChapterId] ?? { completed: 0, total: 1 }
+    : null;
+  const percent = chapterProgress
+    ? Math.min(100, Math.round((chapterProgress.completed / chapterProgress.total) * 100))
+    : 100;
+  const currentReward = nextChapterIndex ? REWARD_DEFS[nextChapterIndex - 1] : null;
+  const RewardSvg = currentReward ? REWARD_SVG_MAP[currentReward.type] : null;
+  const rewardSize = isMobile ? 70 : 130;
 
   return (
     <View>
-    <View
-      style={[styles.gameCard, isMobile && m.gameCard]}
-    >
-      {/* Left: level + arrows */}
-      <View style={[styles.gameCardLeft, isMobile && m.gameCardPart]}>
-        <View style={styles.gameCardLeftOne}>
-          <Text style={[styles.gameCardLabel, isMobile && m.gameCardLabel]}>Your level</Text>
-          <Text style={[styles.gameCardLabel, isMobile && m.gameCardLabel]}>Press to play</Text>
-          <TouchableOpacity style={styles.levelBlockActive}
-          onPress={() => router.push('/protected/chapters')}>
-            <Text style={styles.levelBlockNumber}>{data.currentLevel.order}</Text>
-          </TouchableOpacity>
-          <Text style={[styles.gameCardChapter, isMobile && m.gameCardChapter]}>Chapter {data.currentChapter.order}</Text>
+    {/* Level card, laid out like Figma #30:
+        label | level strip | ▲▼ | reward picture */}
+    <View style={[styles.gameCard, isMobile && m.gameCard]}>
+      {/* 1. Label column */}
+      <View style={[styles.lvLabelCol, isMobile && m.lvLabelCol]}>
+        <View style={styles.lvLabelMiddle}>
+          <Text style={[styles.lvLabel, isMobile && m.lvLabel]}>Your level</Text>
+          <Text style={[styles.lvLabelSmall, isMobile && m.lvLabelSmall]}>Press to play</Text>
+        </View>
+        <Text style={[styles.lvChapter, isMobile && m.lvLabelSmall]}>Chapter {currentChapterNo ?? ''}</Text>
+      </View>
+
+      {/* 2. Level strip: previous level, current level in a raised box, reward icon */}
+      <View style={[styles.lvStrip, isMobile && m.lvStrip]}>
+        <View style={styles.lvStripCell}>
+          <Text style={[styles.lvPrev, isMobile && m.lvPrev, !prevLevel && { opacity: 0 }]}>
+            {prevLevel?.order ?? '·'}
+          </Text>
+        </View>
+        <TouchableOpacity
+          style={[styles.lvCurrent, isMobile && m.lvCurrent, shownLocked && styles.levelBlockLocked]}
+          onPress={playShown}
+          disabled={shownLocked}
+          accessibilityLabel={shownLocked ? `Level ${shownNumber} is locked` : `Play level ${shownNumber}`}
+        >
+          <Text style={[styles.lvCurrentText, isMobile && m.lvCurrentText]}>{shownNumber}</Text>
+          {shownLocked && <Text style={styles.levelLockIcon}>🔒</Text>}
+        </TouchableOpacity>
+        <View style={styles.lvStripCell}>
+          {RewardSvg ? <RewardSvg width={isMobile ? 26 : 34} height={isMobile ? 26 : 34} /> : <Text style={styles.lvPrev}>★</Text>}
         </View>
       </View>
 
-      {/* Center: 3 token coins */}
-      <View style={[styles.gameCardTokens, isMobile && m.gameCardPart]}>
-        <Text style={[styles.tokenSectionTitle, isMobile && m.gameCardLabel]}>Play to unlock:</Text>
-        <TokenRewards completedChapters={data.completedChapters} />
+      {/* 3. Arrows: ▲ at the top, ▼ at the bottom */}
+      <View style={[styles.lvArrows, isMobile && m.lvArrows]}>
+        <TouchableOpacity
+          style={[styles.levelArrowBtn, levelIndex === 0 && styles.levelArrowDisabled]}
+          disabled={levelIndex === 0}
+          onPress={() => setLevelIndex((i) => Math.max(0, i - 1))}
+          accessibilityLabel="Previous level"
+        >
+          <Text style={styles.levelArrowText}>▲</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.levelArrowBtn, levelIndex >= levels.length - 1 && styles.levelArrowDisabled]}
+          disabled={levelIndex >= levels.length - 1}
+          onPress={() => setLevelIndex((i) => Math.min(levels.length - 1, i + 1))}
+          accessibilityLabel="Next level"
+        >
+          <Text style={styles.levelArrowText}>▼</Text>
+        </TouchableOpacity>
       </View>
 
-      {/* Right: progress bar */}
-      {/* Right: SVG progress fill */}
-      <View style={[styles.gameCardRight, isMobile && m.gameCardRight]}>
-        {(() => {
-          const CHAPTER_ORDER_TO_ID: Record<number, string> = {
-            1: '69d2f1ce4c52af68e2ff6468',
-            2: '69fddebbf6b5e57336dca3b2',
-            3: '69fde9a3f6b5e57336dca3b6',
-          };
-
-          const nextChapterIndex = [1, 2, 3].find(c => !data.completedChapters.includes(c));
-          const chapterId = nextChapterIndex ? CHAPTER_ORDER_TO_ID[nextChapterIndex] : null;
-          const chapterProgress = chapterId
-            ? (data.chapterProgressMap?.[chapterId] ?? { completed: 0, total: 1 })
-            : null;
-          const percent = chapterProgress
-            ? Math.min(100, Math.round((chapterProgress.completed / chapterProgress.total) * 100))
-            : 100;
-
-          const currentReward = nextChapterIndex ? REWARD_DEFS[nextChapterIndex - 1] : null;
-          const RewardSvg = currentReward ? REWARD_SVG_MAP[currentReward.type] : null;
-
+      {/* 4. All three rewards in chapter order: the one being worked on is big with its %,
+          the others are small boxes with a ✓ or a padlock, like the level strip */}
+      <View style={[styles.rewardsArea, isMobile && m.rewardsArea]}>
+        {REWARD_DEFS.map((r) => {
+          if (r.chapter !== nextChapterIndex) {
+            return (
+              <RewardTile
+                key={r.chapter}
+                type={r.type}
+                label={r.label}
+                unlocked={data.completedChapters.includes(r.chapter)}
+                small={isMobile}
+              />
+            );
+          }
           return (
-            <View style={styles.svgFillWrapper}>
-              {RewardSvg && <RewardSvg width={84} height={84} style={styles.svgBase} opacity={0.15} />}
-              {RewardSvg && (
-                <View style={[styles.svgFillClip, { height: `${percent}%` }]}>
-                  <View style={{ position: 'absolute', bottom: 0 }}>
-                    <RewardSvg width={64} height={64} />
+            <View key={r.chapter} style={[styles.rewardColumn, isMobile && m.rewardColumn]}>
+              <View style={[styles.rewardBox, { width: rewardSize, height: rewardSize }]}>
+                {RewardSvg && <RewardSvg width={rewardSize} height={rewardSize} opacity={0.18} />}
+                {RewardSvg && (
+                  <View style={[styles.rewardFillClip, { height: `${percent}%` }]}>
+                    <View style={styles.rewardFillInner}>
+                      <RewardSvg width={rewardSize} height={rewardSize} />
+                    </View>
                   </View>
+                )}
+                <View style={[styles.rewardPercentBand, isMobile && m.rewardPercentBand]}>
+                  <Text style={[styles.rewardPercentText, isMobile && m.rewardPercentText]}>{percent}%</Text>
                 </View>
-              )}
-              <Text style={styles.cityBarPercent}>{percent}%</Text>
-              {currentReward && <Text style={styles.rewardHintText}>{currentReward.label}</Text>}
+              </View>
+              <Text style={[styles.rewardUnlockText, isMobile && m.rewardUnlockText]}>Play to unlock:</Text>
+              <Text style={[styles.rewardHintText, isMobile && m.rewardHintText]}>{r.label}</Text>
             </View>
           );
-        })()}
+        })}
       </View>
     </View>
         {recommendation
@@ -406,8 +553,9 @@ const Section3 = () => {
     <View style={styles.section3Wrapper}>
       <View style={{ 
         position: 'relative', 
-        width: '83%', 
-        height: 600,        // ← controls everything
+        width: '80%',
+        maxWidth: 1000,     // same width as the progress card above
+        aspectRatio: 2284 / 1204,   // the picture's own proportions
         alignSelf: 'center',
         overflow: 'hidden', // ← clips the image to this height
       }}>
@@ -534,6 +682,7 @@ const CoachTipCard = ({ recommendation, userId }: {
 const coachStyles = StyleSheet.create({
   card: {
     width: '80%',
+    maxWidth: 1000,
     height: 300,
     alignSelf: 'center',
     marginHorizontal: Spacing.xl,
@@ -655,7 +804,7 @@ console.log('miniAvatar value:', user.avatar?.miniAvatar);
           console.log('Loaded user:', { id, name: user.name, miniAvatar: user.avatar?.miniAvatar });
           // Mark today as completed
           if (id) {
-            const today = new Date().toISOString().split('T')[0];
+            const today = localDateKey(new Date());
             await fetch(`${API_URL}/calender/${id}`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -692,7 +841,7 @@ console.log('miniAvatar value:', user.avatar?.miniAvatar);
     fetchCalendar();
   }, [userId]);
 
-  const formatDate = (date: Date) => date.toISOString().split('T')[0];
+  const formatDate = (date: Date) => localDateKey(date);
 
 const markedDates = useMemo(() => {
   const result: Record<string, any> = {};
@@ -703,7 +852,7 @@ const markedDates = useMemo(() => {
     for (let i = stats.totalDaysSinceJoin - 1; i >= 0; i--) {
       const d = new Date();
       d.setDate(today.getDate() - i);
-      const key = d.toISOString().split('T')[0];
+      const key = localDateKey(d);
       result[key] = { isMissed: true };
     }
   }
@@ -720,7 +869,7 @@ const markedDates = useMemo(() => {
   });
 
   // Today border only
-  const todayKey = new Date().toISOString().split('T')[0];
+  const todayKey = localDateKey(new Date());
   if (result[todayKey]) {
     result[todayKey] = { ...result[todayKey], isToday: true };
   }
@@ -778,6 +927,7 @@ const toggleFavorite = async (dateString: string) => {
           onOpenDiary={() => router.push('/protected/Diary')}
           stats={stats}
           miniAvatar={miniAvatar}
+          markedDates={markedDates}
         />
         <GameProgressCard userId={userId} recommendation={recommendation} />   {/* ← add this */}
         <Section3 />
@@ -972,7 +1122,7 @@ const styles = StyleSheet.create({
   calendarPreviewRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    gap: Spacing.sm,
+    gap: 6,
   },
   previewDay: {
     flex: 1,
@@ -987,17 +1137,29 @@ const styles = StyleSheet.create({
     backgroundColor: AppColors.blue,
   },
   previewDayName: {
-    fontSize: AppFontSizes.subhead,
+    fontSize: 26,
     color: AppColors.blue,
     fontFamily: AppFonts.body.fontFamily,
   },
   previewDayNameActive: { color: 'white' },
   previewDayNumber: {
-    fontSize: AppFontSizes.subhead,
+    fontSize: 26,
     color: AppColors.blue,
     fontFamily: AppFonts.body.fontFamily,
   },
   previewDayNumberActive: { color: 'white' },
+  previewMarker: {
+    height: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // today's box is blue, so give its marker a lilac circle to sit on
+  previewMarkerOnToday: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: AppColors.lilac,
+  },
   previewDayDot: {
     width: 6,
     height: 6,
@@ -1191,7 +1353,7 @@ section3Wrapper: {
   },
   friendsListTitleOverlay: {
     ...AppFonts.subhead,
-    fontSize: AppFontSizes.body,
+    fontSize: 24,
     color: '#fff',
     padding: Spacing.sm,
     borderBottomWidth: 1,
@@ -1245,8 +1407,8 @@ section3Wrapper: {
   ///game card
   // ── Game Progress Card
 gameCard: {
-  width: '80%', 
-  height: 300,
+  width: '80%',
+  maxWidth: 1000,               // don't stretch the content apart on wide screens
   flexDirection: 'row',
   marginHorizontal: Spacing.xl,
   marginTop: Spacing.lg,
@@ -1260,15 +1422,184 @@ gameCard: {
   shadowOpacity: 1,
   shadowRadius: 0,
   elevation: 6,
-  padding: Spacing.md,
-  alignItems: 'center',
-  gap: Spacing.md,
+  minHeight: 210,
+  paddingHorizontal: Spacing.lg,
+  alignItems: 'stretch',        // the level strip runs the full height
+  justifyContent: 'space-between',
   alignSelf: 'center'
 },
-gameCardLeft: {
-  flex: 1, 
+lvLabelCol: {
+  flex: 1,
+  alignItems: 'center',
+  paddingVertical: Spacing.md,
+},
+lvLabelMiddle: {
+  flex: 1,
+  alignItems: 'center',
+  justifyContent: 'center',
+},
+lvLabel: {
+  ...AppFonts.body,
+  color: AppColors.blue,
+  fontSize: 38,
+},
+lvLabelSmall: {
+  ...AppFonts.body,
+  color: AppColors.blue,
+  fontSize: 28,
+},
+lvChapter: {
+  ...AppFonts.body,
+  color: AppColors.blue,
+  fontSize: 26,
+},
+lvStrip: {
+  width: 104,
+  borderLeftWidth: 2,
+  borderRightWidth: 2,
+  borderColor: AppColors.blue,
+  alignItems: 'center',
+},
+lvStripCell: {
+  flex: 1,
+  alignItems: 'center',
+  justifyContent: 'center',
+},
+lvPrev: {
+  ...AppFonts.body,
+  color: AppColors.blue,
+  fontSize: 42,
+},
+// wider than the strip so it sticks out past both lines, like Figma
+lvCurrent: {
+  width: 130,
+  height: 84,
+  borderRadius: 8,
+  borderWidth: 3,
+  borderColor: AppColors.blue,
+  backgroundColor: AppColors.lilac,
+  alignItems: 'center',
+  justifyContent: 'center',
+  shadowColor: AppColors.blue,
+  shadowOffset: { width: 0, height: 5 },
+  shadowOpacity: 1,
+  shadowRadius: 0,
+  elevation: 6,
+  zIndex: 2,
+},
+lvCurrentText: {
+  ...AppFonts.body,
+  color: AppColors.blue,
+  fontSize: 52,
+},
+lvArrows: {
+  justifyContent: 'space-between',
+  paddingVertical: Spacing.lg,
+  paddingHorizontal: Spacing.lg,
+},
+rewardsArea: {
+  flex: 1.8,
   flexDirection: 'row',
-  marginLeft: 20 
+  alignItems: 'center',
+  justifyContent: 'space-evenly',
+  gap: Spacing.md,
+  paddingLeft: Spacing.md,
+},
+rewardTileWrap: {
+  alignItems: 'center',
+},
+rewardTile: {
+  width: 100,
+  height: 80,
+  borderRadius: 8,
+  borderWidth: 2,
+  borderColor: AppColors.blue,
+  backgroundColor: AppColors.lilac,
+  alignItems: 'center',
+  justifyContent: 'center',
+  shadowColor: AppColors.blue,
+  shadowOffset: { width: 0, height: 4 },
+  shadowOpacity: 1,
+  shadowRadius: 0,
+},
+rewardTileSmall: {
+  width: 54,
+  height: 46,
+  borderRadius: 6,
+},
+rewardTileLocked: {
+  opacity: 0.45,
+},
+// ✓ or padlock hanging off the box's top-right corner
+rewardTileBadge: {
+  position: 'absolute',
+  top: -14,
+  right: -14,
+},
+rewardTileBadgeSmall: {
+  top: -10,
+  right: -10,
+},
+rewardTick: {
+  width: 30,
+  height: 30,
+  borderRadius: 15,
+  backgroundColor: AppColors.blue,
+  borderWidth: 2,
+  borderColor: AppColors.lilac,
+  alignItems: 'center',
+  justifyContent: 'center',
+},
+rewardTickSmall: {
+  width: 20,
+  height: 20,
+  borderRadius: 10,
+},
+rewardTickText: {
+  color: AppColors.lilac,
+  fontSize: 16,
+  fontWeight: '900',
+},
+rewardTileLabel: {
+  ...AppFonts.body,
+  color: AppColors.blue,
+  fontSize: 20,
+  marginTop: Spacing.sm,
+  textAlign: 'center',
+},
+rewardTileLabelSmall: {
+  fontSize: 12,
+  marginTop: 4,
+  maxWidth: 64,
+},
+rewardsRow: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: Spacing.md,
+  marginTop: Spacing.md,
+  alignSelf: 'center',
+},
+rewardsRowTitle: {
+  ...AppFonts.body,
+  color: AppColors.blue,
+  fontSize: 18,
+},
+rewardPercentBand: {
+  position: 'absolute',
+  backgroundColor: AppColors.dark,
+  paddingHorizontal: 10,
+  paddingVertical: 8,
+},
+// thin vertical line between the card's sections (Figma #30)
+gameCardDivider: {
+  width: 2,
+  alignSelf: 'stretch',
+  backgroundColor: AppColors.blue,
+  opacity: 0.15,
+},
+gameCardLeft: {
+  flexDirection: 'row',
 },
 gameCardLeftOne: {
   justifyContent: 'center',
@@ -1283,13 +1614,67 @@ gameCardLeftTwo: {
 gameCardLabel: {
   ...AppFonts.body,
   color: AppColors.blue,
-  fontSize: AppFontSizes.header,
+  fontSize: 30,
+  textAlign: 'center',
 },
 gameCardChapter: {
   ...AppFonts.body,
   color: AppColors.blue,
-  marginTop: 50,
-  fontSize: AppFontSizes.bodySmall,
+  marginTop: Spacing.md,
+  fontSize: 20,
+},
+levelStackRow: {
+  flexDirection: 'row',
+  alignItems: 'flex-end',
+  gap: Spacing.sm,
+  marginTop: Spacing.sm,
+},
+levelStack: {
+  alignItems: 'center',
+},
+levelPrev: {
+  ...AppFonts.body,
+  color: AppColors.blue,
+  opacity: 0.35,
+  fontSize: 26,
+  lineHeight: 30,
+},
+levelBlockLocked: {
+  opacity: 0.5,
+  shadowOpacity: 0,
+  elevation: 0,
+},
+levelLockIcon: {
+  position: 'absolute',
+  top: -10,
+  right: -10,
+  fontSize: 16,
+},
+levelArrows: {
+  gap: 6,
+  marginBottom: 4,
+},
+levelArrowBtn: {
+  width: 46,
+  height: 28,
+  borderRadius: 5,
+  borderWidth: 2,
+  borderColor: AppColors.blue,
+  backgroundColor: AppColors.lilac,
+  alignItems: 'center',
+  justifyContent: 'center',
+  shadowColor: AppColors.blue,
+  shadowOffset: { width: 2, height: 2 },
+  shadowOpacity: 1,
+  shadowRadius: 0,
+},
+levelArrowDisabled: {
+  opacity: 0.3,
+  shadowOpacity: 0,
+},
+levelArrowText: {
+  color: AppColors.blue,
+  fontSize: 11,
 },
 gameCardCenter: {
   alignItems: 'center',
@@ -1301,10 +1686,6 @@ levelBlockRow: {
 },
 levelArrow: {
   padding: 4,
-},
-levelArrowText: {
-  color: AppColors.blue,
-  fontSize: 12,
 },
 levelBlockActive: {
   width: 68,
@@ -1328,7 +1709,6 @@ levelBlockNumber: {
   color: AppColors.blue,
 },
 gameCardRight: {
-  flex: 1,
   alignItems: 'center',
   justifyContent: 'center',
 },
@@ -1391,7 +1771,7 @@ tokenCoin: {
 tokenCoinUnlocked: {
   backgroundColor: AppColors.lilac,
   borderStyle: 'solid',
-  borderColor: '#fff',
+  borderColor: AppColors.blue,
 },
 tokenIcon: {
   fontSize: 20,
@@ -1399,9 +1779,9 @@ tokenIcon: {
 tokenLabel: {
   ...AppFonts.bodySmall,
   color: AppColors.blue,
-  fontSize: 9,
+  fontSize: 13,
   textAlign: 'center',
-  maxWidth: 50,
+  maxWidth: 76,
 },
 tokenLabelUnlocked: {
   color: AppColors.blue,
@@ -1409,10 +1789,9 @@ tokenLabelUnlocked: {
 tokenSectionTitle: {
   ...AppFonts.body,
   color: AppColors.blue,
-  fontSize: AppFontSizes.title,
+  fontSize: 30,
 },
 gameCardTokens: {
-  flex: 2,
   alignItems: 'center',
   justifyContent: 'center',
 },
@@ -1433,11 +1812,51 @@ svgFillClip: {
   justifyContent: 'flex-end',
 },
 rewardHintText: {
-  ...AppFonts.bodySmall,
+  ...AppFonts.body,
   color: AppColors.blue,
-  fontSize: 16,
+  fontSize: 24,
   textAlign: 'center',
-  maxWidth: 100,
+},
+rewardColumn: {
+  alignItems: 'center',
+  justifyContent: 'center',
+  paddingVertical: Spacing.md,
+},
+rewardBox: {
+  width: REWARD_SIZE,
+  height: REWARD_SIZE,
+  alignItems: 'center',
+  justifyContent: 'center',
+},
+rewardFillClip: {
+  position: 'absolute',
+  left: 0,
+  right: 0,
+  bottom: 0,
+  overflow: 'hidden',          // shows only the bottom part of the solid picture
+},
+rewardFillInner: {
+  position: 'absolute',
+  left: 0,
+  bottom: 0,
+},
+rewardPercentPill: {
+  position: 'absolute',
+  backgroundColor: AppColors.blue,
+  borderRadius: 4,
+  paddingHorizontal: 8,
+  paddingVertical: 2,
+},
+rewardPercentText: {
+  ...AppFonts.bodySmall,
+  color: AppColors.lilac,
+  fontSize: 22,
+},
+rewardUnlockText: {
+  ...AppFonts.body,
+  color: AppColors.blue,
+  fontSize: 26,
+  marginTop: Spacing.sm,
 },
   avatarImage: {
     width: 300,
@@ -1477,13 +1896,35 @@ const m = StyleSheet.create({
     marginTop: 0,
   },
   gameCard: {
-    width: '92%',
-    height: 'auto',
-    flexDirection: 'column',
+    width: '94%',
+    minHeight: 150,
     marginHorizontal: 0,
-    gap: Spacing.lg,
-    paddingVertical: Spacing.lg,
+    paddingHorizontal: Spacing.sm,
+    flexWrap: 'wrap',
   },
+  // phones: the rewards get their own row across the bottom of the card
+  rewardsArea: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: '100%',
+    paddingLeft: 0,
+    paddingVertical: Spacing.md,
+    borderTopWidth: 2,
+    borderTopColor: AppColors.blue,
+  },
+  lvLabelCol: { paddingVertical: Spacing.sm },
+  lvLabel: { fontSize: 22 },
+  lvLabelSmall: { fontSize: 16 },
+  lvStrip: { width: 56 },
+  lvPrev: { fontSize: 26 },
+  lvCurrent: { width: 70, height: 48 },
+  lvCurrentText: { fontSize: 32 },
+  lvArrows: { paddingHorizontal: Spacing.sm, paddingVertical: Spacing.md },
+  rewardColumn: { paddingVertical: Spacing.sm },
+  rewardPercentBand: { paddingHorizontal: 5, paddingVertical: 4 },
+  rewardPercentText: { fontSize: 14 },
+  rewardUnlockText: { fontSize: 16, marginTop: 4 },
+  rewardHintText: { fontSize: 15 },
   gameCardPart: {
     flexGrow: 0,
     flexShrink: 0,
