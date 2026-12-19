@@ -1,5 +1,6 @@
 import PFP from "@/assets/svgs/community/pfp.svg";
 import Zarf from "@/assets/svgs/community/zarf.svg";
+import { MOBILE_BREAKPOINT } from "@/constants/responsive";
 import { AppColors, AppFonts, AppFontSizes, Spacing } from "@/constants/theme";
 import { router } from "expo-router";
 import { ScrollView, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
@@ -9,6 +10,9 @@ import NavBar from "../components/navbar";
 
 export default function CommunityLanding() {
   const { width, height } = useWindowDimensions();  // ← moved inside
+  const isMobile = width < MOBILE_BREAKPOINT;
+  // Phones: buttons sit in a wrapped row instead of being offset across the envelope
+  const pin = (offset: object) => [styles.pin, isMobile ? m.pin : offset];
 
   return (
     <ScrollView style={styles.container}>
@@ -21,15 +25,15 @@ export default function CommunityLanding() {
             <View style={[styles.avatarWrapper, { top: height * 0.06, right: width * 0.18 }]}>
               <PFP />
             </View>
-            <View style={styles.buttonsRow}>
-              <TouchableOpacity style={[styles.pin, { top: height * 0.06, left: width * 0.26 }]} onPress={() => router.push('/community/components/avatar')}>
-                <Text style={styles.pinText}>Customize</Text>
+            <View style={[styles.buttonsRow, isMobile && m.buttonsRow]}>
+              <TouchableOpacity style={pin({ top: height * 0.06, left: width * 0.26 })} onPress={() => router.push('/community/components/avatar')}>
+                <Text style={[styles.pinText, isMobile && m.pinText]}>Customize</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[styles.pin, { top: height * 0.16 }]} onPress={() => router.push('/community/components/friendsList')}>
-                <Text style={styles.pinText}>Join</Text>
+              <TouchableOpacity style={pin({ top: height * 0.16 })} onPress={() => router.push('/community/components/friendsList')}>
+                <Text style={[styles.pinText, isMobile && m.pinText]}>Join</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[styles.pin, { top: height * 0.06, right: width * 0.26 }]} onPress={() => router.push('/community/components/friendsList')}>
-                <Text style={styles.pinText}>Friends List</Text>
+              <TouchableOpacity style={pin({ top: height * 0.06, right: width * 0.26 })} onPress={() => router.push('/community/components/friendsList')}>
+                <Text style={[styles.pinText, isMobile && m.pinText]}>Friends List</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -97,5 +101,18 @@ const styles = StyleSheet.create({
     ...AppFonts.body,
     color: AppColors.blue,
     fontSize: AppFontSizes.subhead,
+  },
+});
+const m = StyleSheet.create({
+  buttonsRow: {
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: Spacing.sm,
+  },
+  pin: {
+    paddingHorizontal: Spacing.md,
+  },
+  pinText: {
+    fontSize: 22,
   },
 });

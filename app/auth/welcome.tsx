@@ -4,6 +4,7 @@ import Img3 from '@/assets/images/welcomepage/Group 166.svg';
 import CTAImage from '@/assets/images/welcomepage/pic taht awy.png';
 import Img1 from '@/assets/images/welcomepage/Salma character.svg';
 import { default as StarEmpty } from '@/assets/images/welcomepage/starempty.svg';
+import { useIsMobile } from '@/constants/responsive';
 import { AppColors, AppFonts, AppFontSizes, ButtonStyles, CardStyles, Spacing } from '@/constants/theme';
 import { useRouter } from 'expo-router';
 import React from 'react';
@@ -41,21 +42,22 @@ const Tag = ({
 // ─── SECTION 1: HERO ─────────────────────────────────────
 const HeroSection = () => {
   const router = useRouter();
+  const isMobile = useIsMobile();
   return (
-    <View style={styles.heroSection}>
-      <View style={styles.heroLeft}>
-        <Text style={styles.heroTitle}>Parkette</Text>
-        <Text style={styles.heroDesc}>
+    <View style={[styles.heroSection, isMobile && m.heroSection]}>
+      <View style={[styles.heroLeft, isMobile && m.heroLeft]}>
+        <Text style={[styles.heroTitle, isMobile && m.heroTitle]}>Parkette</Text>
+        <Text style={[styles.heroDesc, isMobile && m.heroDesc]}>
           Join us in a world of full of wonder and opportunities, and what-ifs. where your choices shape the story, your friends join the fun, and every adventure helps you grow into a real-life hero!
         </Text>
 
         {/* PRIMARY: Parent signup */}
         <TouchableOpacity
-          style={styles.btnAction}
+          style={[styles.btnAction, isMobile && m.btnAction]}
           onPress={() => router.push('/auth/signup')}
         >
           <View style={{ alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={styles.btnActionText}>Parent Signup</Text>
+            <Text style={[styles.btnActionText, isMobile && m.btnActionText]}>Parent Signup</Text>
           </View>
         </TouchableOpacity>
 
@@ -64,21 +66,39 @@ const HeroSection = () => {
           style={styles.btnSecondary}
           onPress={() => router.push('/auth/login')}
         >
-          <Text style={styles.btnSecondaryText}>Login →</Text>
+          <Text style={[styles.btnSecondaryText, isMobile && m.btnSecondaryText]}>Login →</Text>
         </TouchableOpacity>
       </View>
 
-      <View style={styles.heroRight}>
+      {!isMobile && <View style={styles.heroRight}>
         <Image source={require('../../assets/images/stars 11.png')} style={styles.starImage1} />
         <Image source={require('../../assets/images/stars 17.png')} style={styles.starImage2} />
         <Image source={require('../../assets/images/stars 18.png')} style={styles.starImage3} />
         <Image source={require('../../assets/images/stars 19.png')} style={styles.starImage4} />
-      </View>
+      </View>}
     </View>
   );
 };
 
-const GameSection = () => (
+const GameSection = () => {
+  const isMobile = useIsMobile();
+  if (isMobile) {
+    // Phones: just the centre card, full width
+    return (
+      <View style={[styles.gameSection, m.section]}>
+        <Text style={[styles.sectionTitle, m.sectionTitle]}>Game</Text>
+        <Image
+          source={require('../../assets/images/welcomepage/center.png')}
+          style={[styles.cardcenter, m.gameCard]}
+          resizeMode="cover"
+        />
+        <Text style={[styles.gameDesc, m.bodyText, { marginTop: Spacing.lg }]}>
+          Play with fun, customized characters! But watch out every choice can change what happens next!
+        </Text>
+      </View>
+    );
+  }
+  return (
   <View style={styles.gameSection}>
     <Text style={styles.sectionTitle}>Game</Text>
      <View style={styles.gameCards}>
@@ -105,39 +125,42 @@ const GameSection = () => (
     </View>
    
   </View>
-);
+  );
+};
 
 // ─── SECTION 3: COMMUNITY ────────────────────────────────
-const CommunitySection = () => (
-  <View style={styles.communitySection}>
+const CommunitySection = () => {
+  const isMobile = useIsMobile();
+  return (
+  <View style={[styles.communitySection, isMobile && m.section]}>
     <View style={styles.outerCard}>
-      <View style={styles.innerCard}>
-        <Text style={styles.sectionTitle}>Community</Text>
-        <View style={styles.innerRow}>
-          <View style={styles.textCol}>
-            <Text style={styles.subtitle}>Let's connect!</Text>
-            <Text style={styles.heroDesc}>
+      <View style={[styles.innerCard, isMobile && m.innerCard]}>
+        <Text style={[styles.sectionTitle, isMobile && m.sectionTitle]}>Community</Text>
+        <View style={[styles.innerRow, isMobile && m.innerRow]}>
+          <View style={[styles.textCol, isMobile && m.textCol]}>
+            <Text style={[styles.subtitle, isMobile && m.subtitle]}>Let's connect!</Text>
+            <Text style={[styles.heroDesc, isMobile && m.bodyText]}>
               Be part of your own safe and fun online community! Play with real
               friends and ask your parents for help to find them.
             </Text>
-            <TouchableOpacity style={styles.btnAction}>
+            <TouchableOpacity style={[styles.btnAction, isMobile && m.btnAction]}>
               <Text style={styles.btnActionText2}>Play and Chat</Text>
             </TouchableOpacity>
           </View>
-          <View style={styles.imageCol}>
+          <View style={[styles.imageCol, isMobile && m.imageCol]}>
             <Image
               source={require('../../assets/images/welcomepage/girlcomm2.png')}
-              style={styles.commImage1}
+              style={[styles.commImage1, isMobile && m.commImage]}
               resizeMode="contain"
             />
             <Image
               source={require('../../assets/images/welcomepage/girlcomm.png')}
-              style={styles.commImage2}
+              style={[styles.commImage2, isMobile && m.commImage]}
               resizeMode="contain"
             />
             <Image
               source={require('../../assets/images/welcomepage/catcomm.png')}
-              style={styles.commImage3}
+              style={[styles.commImage3, isMobile && m.commImage]}
               resizeMode="contain"
             />
           </View>
@@ -145,35 +168,39 @@ const CommunitySection = () => (
       </View>
     </View>
   </View>
-);
+  );
+};
 
 // ─── SECTION 4: DIARY ────────────────────────────────────
-const DiarySection = () => (
-  <View style={styles.communitySection}>
-        <View style={styles.innerRow}>
-          <View style={styles.textCol}>
-            <Text style={styles.sectionTitle}>Diary</Text>
-            <Text style={styles.subtitle}>Let's Journal!</Text>
-            <Text style={styles.heroDesc}>
+const DiarySection = () => {
+  const isMobile = useIsMobile();
+  return (
+  <View style={[styles.communitySection, isMobile && m.section]}>
+        <View style={[styles.innerRow, isMobile && m.innerRow]}>
+          <View style={[styles.textCol, isMobile && m.textCol]}>
+            <Text style={[styles.sectionTitle, isMobile && m.sectionTitle]}>Diary</Text>
+            <Text style={[styles.subtitle, isMobile && m.subtitle]}>Let's Journal!</Text>
+            <Text style={[styles.heroDesc, isMobile && m.bodyText]}>
               Write about the game you played at school or the pretty flower
               you saw on your way home! Your special diary keeps everything and
               decorate it any way you like!
             </Text>
-            <TouchableOpacity style={styles.btnAction2}>
+            <TouchableOpacity style={[styles.btnAction2, isMobile && m.btnAction]}>
               <Text style={styles.btnActionText2}>Today's Note</Text>
             </TouchableOpacity>
           </View>
-          <View style={styles.diaryImageCol}>
+          <View style={[styles.diaryImageCol, isMobile && m.diaryImageCol]}>
             <Image
               source={require('../../assets/images/welcomepage/Diary Sample.png')}
-              style={styles.diaryImage}
+              style={[styles.diaryImage, isMobile && m.diaryImage]}
               resizeMode="contain"
             />
           </View>
         </View>
    
   </View>
-);
+  );
+};
 
 // ─── SECTION 5: IMPRESSIONS ──────────────────────────────
 const impressions = [
@@ -190,16 +217,19 @@ const StarRating = ({ count, total = 5 }: { count: number; total?: number }) => 
   </View>
 );
 
-const ImpressionsSection = () => (
-  <View style={styles.impressionsSection}>
-    <Text style={styles.sectionTitle}>Impressions</Text>
-    <View style={styles.impressionsCards}>
+const ImpressionsSection = () => {
+  const isMobile = useIsMobile();
+  return (
+  <View style={[styles.impressionsSection, isMobile && m.section]}>
+    <Text style={[styles.sectionTitle, isMobile && m.sectionTitle]}>Impressions</Text>
+    <View style={[styles.impressionsCards, isMobile && m.impressionsCards]}>
       {impressions.map((imp, index) => (
         <View
           key={imp.name}
           style={[
             styles.impressionCard,
             index === 1 && styles.impressionCardCenter,
+            isMobile && m.impressionCard,
           ]}
         >
           {/* ── Section 1: Close button bar */}
@@ -216,7 +246,7 @@ const ImpressionsSection = () => (
 
           {/* ── Section 3: Name + star rating */}
           <View style={styles.cardIdentity}>
-            <Text style={styles.impressionName}>{imp.name}</Text>
+            <Text style={[styles.impressionName, isMobile && m.impressionName]}>{imp.name}</Text>
             <StarRating count={imp.stars} />
           </View>
 
@@ -228,12 +258,15 @@ const ImpressionsSection = () => (
       ))}
     </View>
   </View>
-);
+  );
+};
 
 // ─── SECTION 6: CTA ──────────────────────────────────────
-const CTASection = () => (
-  <View style={styles.ctaSection}>
-    <View style={styles.ctaCard}>
+const CTASection = () => {
+  const isMobile = useIsMobile();
+  return (
+  <View style={[styles.ctaSection, isMobile && m.section]}>
+    <View style={[styles.ctaCard, isMobile && m.ctaCard]}>
       <Image
         source={CTAImage}
         style={{ width: '100%', height: '100%'}} // match your image's actual ratio
@@ -241,7 +274,8 @@ const CTASection = () => (
       />
     </View>
   </View>
-);
+  );
+};
 
 // ─── MAIN SCREEN ─────────────────────────────────────────
 export default function Welcome() {
@@ -726,5 +760,119 @@ impressionText: {
     textAlign: 'center',
     marginBottom: Spacing.xl,
     fontFamily: AppFonts.bodySmall.fontFamily,
+  },
+});
+// ─── PHONE OVERRIDES (applied on top of `styles` below 700px) ───
+const m = StyleSheet.create({
+  section: {
+    marginLeft: 0,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.xl,
+  },
+  sectionTitle: {
+    fontSize: 40,
+  },
+  bodyText: {
+    fontSize: 20,
+    lineHeight: 28,
+    marginTop: Spacing.sm,
+  },
+  heroSection: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    paddingTop: Spacing.xl,
+    paddingBottom: Spacing.xl,
+    paddingLeft: Spacing.lg,
+    paddingRight: Spacing.lg,
+    minHeight: 0,
+  },
+  heroLeft: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 'auto',
+    paddingLeft: 0,
+    paddingRight: 0,
+  },
+  heroTitle: {
+    fontSize: 56,
+    lineHeight: 60,
+    marginBottom: 0,
+  },
+  heroDesc: {
+    fontSize: 22,
+    lineHeight: 30,
+  },
+  btnAction: {
+    width: '100%',
+    maxWidth: 300,
+  },
+  btnActionText: {
+    fontSize: AppFontSizes.button2,
+  },
+  btnSecondaryText: {
+    fontSize: 22,
+  },
+  gameCard: {
+    width: '100%',
+    height: 'auto',
+    aspectRatio: 1918 / 905,
+    transform: [],
+    marginTop: Spacing.md,
+  },
+  innerCard: {
+    padding: Spacing.md,
+  },
+  innerRow: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+  },
+  textCol: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 'auto',
+    paddingRight: 0,
+  },
+  subtitle: {
+    fontSize: 26,
+    marginTop: Spacing.sm,
+  },
+  commImage: {
+    width: '40%',
+  },
+  imageCol: {
+    width: '100%',
+    justifyContent: 'center',
+    alignSelf: 'center',
+    marginTop: Spacing.lg,
+  },
+  diaryImageCol: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 'auto',
+    width: '100%',
+    marginTop: Spacing.lg,
+  },
+  diaryImage: {
+    height: 220,
+  },
+  impressionsCards: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    gap: Spacing.lg,
+  },
+  impressionCard: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 'auto',
+    marginBottom: 0,
+  },
+  impressionName: {
+    fontSize: 24,
+  },
+  ctaCard: {
+    width: '100%',
+    height: 'auto',
+    aspectRatio: 1299 / 528,
+    borderRadius: 16,
   },
 });

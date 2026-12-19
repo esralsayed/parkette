@@ -1,3 +1,4 @@
+import { useIsMobile } from '@/constants/responsive';
 import { AppColors, AppFonts, AppFontSizes, Spacing } from '@/constants/theme';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
@@ -76,6 +77,8 @@ export default function Signup() {
     }
   };
 
+  const isMobile = useIsMobile();
+
   return (
     <View style={styles.container}>
           <Animated.View
@@ -105,9 +108,9 @@ export default function Signup() {
       <View style={styles.headerContainer}>
         <Image
           source={require('../../assets/images/chapters/Cat.png')}
-          style={styles.catImage}
+          style={[styles.catImage, isMobile && m.catImage]}
         />
-        <Text style={[AppFonts.header, styles.headerTitle]}>Parent Sign Up</Text>
+        <Text style={[AppFonts.header, styles.headerTitle, isMobile && m.headerTitle]}>Parent Sign Up</Text>
       </View>
 
       {/* Card */}
@@ -203,6 +206,7 @@ export default function Signup() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    overflow: 'hidden',   // the scrolling background is 200% wide
     backgroundColor: AppColors.lilac,
     justifyContent: 'center',
     alignItems: 'center',
@@ -321,5 +325,16 @@ const styles = StyleSheet.create({
     fontSize: 13,
     textDecorationLine: 'underline',
     fontWeight: '700',
+  },
+});
+// Phones: smaller cat and title so the header fits on one line
+const m = StyleSheet.create({
+  catImage: {
+    width: 80,
+    height: 80,
+  },
+  headerTitle: {
+    fontSize: 30,
+    letterSpacing: 2,
   },
 });

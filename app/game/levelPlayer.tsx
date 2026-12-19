@@ -1,5 +1,6 @@
 // app/game/level/[levelId].tsx
 
+import RotateHint from '@/components/RotateHint';
 import { AppColors } from '@/constants/theme';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -19,7 +20,17 @@ import TaskRenderer from './components/TaskRenderer';
 import { TaskAnswer } from './interfaces/TaskAnswer';
 import { levelService } from './services/LevelService';
 
+// Phones held upright get a "turn sideways" overlay on top of the level
 export default function LevelPlayer() {
+  return (
+    <View style={{ flex: 1 }}>
+      <LevelPlayerScreen />
+      <RotateHint />
+    </View>
+  );
+}
+
+function LevelPlayerScreen() {
   const { levelId, chapterId, chapterTitle } = useLocalSearchParams();
   const [userName, setUserName] = useState('User');
   const [loading, setLoading] = useState(true);

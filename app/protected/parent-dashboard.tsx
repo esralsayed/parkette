@@ -1,3 +1,4 @@
+import { useIsMobile } from '@/constants/responsive';
 import { AppColors, AppFonts, AppFontSizes, ButtonStyles, CardStyles, Spacing } from '@/constants/theme';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
@@ -42,6 +43,7 @@ type Alert = {
 
 // ─── CHILD CARD ──────────────────────────────────────────
 const ChildCard = ({ child }: { child: Child }) => {
+  const isMobile = useIsMobile();
   const initials = child.name
     .split(' ')
     .map((w) => w[0])
@@ -50,7 +52,7 @@ const ChildCard = ({ child }: { child: Child }) => {
     .slice(0, 2);
 
   return (
-    <View style={styles.childCard}>
+    <View style={[styles.childCard, isMobile && m.fullWidthCard]}>
       <View style={styles.cardCornerTL} />
       <View style={styles.cardCornerBR} />
       <View style={styles.avatarCircle}>
@@ -208,6 +210,7 @@ const NoAlerts = () => (
 
 // ─── MAIN SCREEN ─────────────────────────────────────────
 export default function ParentDashboard() {
+  const isMobile = useIsMobile();
   const router = useRouter();
   const [parentName, setParentName] = useState('');
   const [parentId,   setParentId]   = useState('');
@@ -330,58 +333,58 @@ export default function ParentDashboard() {
       <ScrollView showsVerticalScrollIndicator={false}>
 
         {/* ── Hero */}
-        <View style={styles.heroSection}>
-          <View style={styles.heroLeft}>
-            <Text style={styles.heroTitle}>Hi, {parentName}!</Text>
+        <View style={[styles.heroSection, isMobile && m.heroSection]}>
+          <View style={[styles.heroLeft, isMobile && m.heroCol]}>
+            <Text style={[styles.heroTitle, isMobile && m.heroTitle]}>Hi, {parentName}!</Text>
             <Text style={styles.heroSub}>Parent Dashboard</Text>
           </View>
 
-          <View style={styles.heroRight}>
-            <View style={styles.statsRow}>
-              <View style={styles.statCard}>
-                <Text style={styles.statNumber}>{children.length}</Text>
-                <Text style={styles.statLabel}>Children</Text>
+          <View style={[styles.heroRight, isMobile && m.heroRight]}>
+            <View style={[styles.statsRow, isMobile && m.statsRow]}>
+              <View style={[styles.statCard, isMobile && m.statCard]}>
+                <Text style={[styles.statNumber, isMobile && m.statNumber]}>{children.length}</Text>
+                <Text style={[styles.statLabel, isMobile && m.statLabel]}>Children</Text>
               </View>
-              <View style={styles.statCard}>
-                <Text style={styles.statNumber}>
+              <View style={[styles.statCard, isMobile && m.statCard]}>
+                <Text style={[styles.statNumber, isMobile && m.statNumber]}>
                   {children.reduce((sum, c) => sum + (c.level ?? 1), 0)}
                 </Text>
-                <Text style={styles.statLabel}>Total Levels</Text>
+                <Text style={[styles.statLabel, isMobile && m.statLabel]}>Total Levels</Text>
               </View>
               {/* Alerts badge stat */}
-              <View style={[styles.statCard, unread > 0 && styles.statCardAlert]}>
-                <Text style={[styles.statNumber, unread > 0 && styles.statNumberAlert]}>
+              <View style={[styles.statCard, isMobile && m.statCard, unread > 0 && styles.statCardAlert]}>
+                <Text style={[styles.statNumber, isMobile && m.statNumber, unread > 0 && styles.statNumberAlert]}>
                   {unread}
                 </Text>
-                <Text style={[styles.statLabel, unread > 0 && styles.statLabelAlert]}>
+                <Text style={[styles.statLabel, isMobile && m.statLabel, unread > 0 && styles.statLabelAlert]}>
                   Alerts
                 </Text>
               </View>
             </View>
 
             <TouchableOpacity
-              style={styles.registerBtn}
+              style={[styles.registerBtn, isMobile && m.registerBtn]}
               onPress={() => router.push('/protected/register-child')}
             >
-              <Text style={styles.registerBtnText}>+ Register a Child</Text>
+              <Text style={[styles.registerBtnText, isMobile && m.registerBtnText]}>+ Register a Child</Text>
             </TouchableOpacity>
           </View>
         </View>
 
         {/* ── Children list */}
-        <View style={styles.listSection}>
-          <Text style={styles.sectionTitle}>Your Children</Text>
+        <View style={[styles.listSection, isMobile && m.section]}>
+          <Text style={[styles.sectionTitle, isMobile && m.sectionTitle]}>Your Children</Text>
           {loading ? (
             <ActivityIndicator size="large" color={AppColors.blue} style={{ marginTop: Spacing.xl }} />
           ) : children.length === 0 ? (
             <EmptyState onRegister={() => router.push('/protected/register-child')} />
           ) : (
-            <View style={styles.childrenGrid}>
+            <View style={[styles.childrenGrid, isMobile && m.childrenGrid]}>
               {children.map((child) => (
                 <ChildCard key={child._id} child={child} />
               ))}
               <TouchableOpacity
-                style={styles.addChildCard}
+                style={[styles.addChildCard, isMobile && m.fullWidthCard]}
                 onPress={() => router.push('/protected/register-child')}
               >
                 <Text style={styles.addChildPlus}>+</Text>
@@ -392,11 +395,11 @@ export default function ParentDashboard() {
         </View>
 
         {/* ── Safety Alerts ─────────────────────────── */}
-        <View style={styles.alertsSection}>
+        <View style={[styles.alertsSection, isMobile && m.section]}>
           {/* Section header */}
-          <View style={styles.alertsSectionHeader}>
+          <View style={[styles.alertsSectionHeader, isMobile && m.alertsHeader]}>
             <View style={styles.alertsTitleRow}>
-              <Text style={styles.sectionTitle}>Safety Alerts</Text>
+              <Text style={[styles.sectionTitle, isMobile && m.sectionTitle]}>Safety Alerts</Text>
               {unread > 0 && (
                 <View style={styles.unreadPill}>
                   <Text style={styles.unreadPillText}>{unread}</Text>
@@ -934,5 +937,70 @@ const styles = StyleSheet.create({
     opacity: 0.4,
     textDecorationLine: 'underline',
     letterSpacing: 1,
+  },
+});
+// ─── PHONE OVERRIDES (applied on top of `styles` below 700px) ───
+const m = StyleSheet.create({
+  heroSection: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    paddingVertical: Spacing.xl,
+    paddingHorizontal: Spacing.md,
+    gap: Spacing.lg,
+    minHeight: 0,
+  },
+  heroCol: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 'auto',
+  },
+  heroRight: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 'auto',
+    alignItems: 'stretch',
+  },
+  heroTitle: {
+    fontSize: 32,
+    textAlign: 'center',
+  },
+  statsRow: {
+    flexWrap: 'nowrap',
+    gap: Spacing.sm,
+  },
+  statCard: {
+    flex: 1,
+    paddingHorizontal: Spacing.xs,
+    paddingVertical: Spacing.sm,
+  },
+  statNumber: {
+    fontSize: 28,
+  },
+  statLabel: {
+    fontSize: 14,
+    letterSpacing: 0,
+  },
+  registerBtn: {
+    alignItems: 'center',
+    paddingVertical: Spacing.sm,
+  },
+  registerBtnText: {
+    fontSize: 24,
+  },
+  section: {
+    paddingHorizontal: Spacing.md,
+  },
+  sectionTitle: {
+    fontSize: 36,
+  },
+  childrenGrid: {
+    flexDirection: 'column',
+  },
+  fullWidthCard: {
+    width: '100%',
+  },
+  alertsHeader: {
+    flexWrap: 'wrap',
+    marginBottom: 0,
   },
 });

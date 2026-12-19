@@ -1,3 +1,4 @@
+import { useIsMobile } from '@/constants/responsive';
 import { AppColors, AppFonts, Spacing } from '@/constants/theme';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
@@ -26,6 +27,7 @@ const NavBar: React.FC<NavBarProps> = ({ onLogout }) => {
   const miniAvatar = useSessionStore((s) => s.user?.avatar?.miniAvatar ?? null);
   const avatarSource = resolveAvatarImage(miniAvatar) ?? require('../../assets/images/profilepic.png');
   const router = useRouter();
+  const isMobile = useIsMobile();
   const [showDropdown, setShowDropdown] = useState(false);
   const [avatarLayout, setAvatarLayout] = useState({ x: 0, y: 0, width: 0, height: 0 });
   const avatarRef = useRef<View>(null);
@@ -52,13 +54,8 @@ const NavBar: React.FC<NavBarProps> = ({ onLogout }) => {
     router.replace('/auth/welcome');
   };
 
-  return (
-    <View style={styles.navbar}>
-      <TouchableOpacity onPress={() => router.push('/protected/dashboard')}>
-        <Text style={styles.navLogo}>Parkette</Text>
-      </TouchableOpacity>
-
-      <View style={styles.navLinks}>
+  const navLinks = (
+      <View style={isMobile ? styles.navLinksMobile : styles.navLinks}>
         <TouchableOpacity onPress={() => router.push('/protected/Game')}>
           <Text style={styles.navLink}>Game</Text>
         </TouchableOpacity>
@@ -77,8 +74,18 @@ const NavBar: React.FC<NavBarProps> = ({ onLogout }) => {
           <Text style={styles.navLink}>Diary</Text>
         </TouchableOpacity>
       </View>
+  );
 
-      <View style={styles.navActions}>
+  return (
+    <View style={[styles.navbar, isMobile && styles.navbarMobile]}>
+      <TouchableOpacity onPress={() => router.push(userName ? '/protected/dashboard' : '/auth/welcome')}>
+        <Text style={[styles.navLogo, isMobile && styles.navLogoMobile]}>Parkette</Text>
+      </TouchableOpacity>
+
+      {/* Links lead to logged-in pages, so only show them when signed in */}
+      {!!userName && !isMobile && navLinks}
+
+      <View style={[styles.navActions, isMobile && styles.navActionsMobile]}>
         {userName ? (
           // ── Logged-in: "Hi! Name" + profile pic avatar
           <TouchableOpacity
@@ -87,8 +94,8 @@ const NavBar: React.FC<NavBarProps> = ({ onLogout }) => {
             onPress={handleAvatarPress}
             activeOpacity={0.85}
           >
-            <Text style={styles.hiText}>Hi! {userName.split(' ')[0]}</Text>
-            <View style={styles.avatarImage}>
+            {!isMobile && <Text style={styles.hiText}>Hi! {userName.split(' ')[0]}</Text>}
+            <View style={[styles.avatarImage, isMobile && styles.avatarImageMobile]}>
               <Image
                 source={avatarSource}
                 style={{
@@ -113,11 +120,13 @@ const NavBar: React.FC<NavBarProps> = ({ onLogout }) => {
               style={styles.navSignupBtn}
               onPress={() => router.push('/auth/signup')}
             >
-              <Text style={styles.navSignupText}>Parent signup</Text>
+              <Text style={styles.navSignupText}>{isMobile ? 'Sign up' : 'Parent signup'}</Text>
             </TouchableOpacity>
           </>
         )}
       </View>
+
+      {!!userName && isMobile && navLinks}
 
       {/* ── Logout dropdown */}
       <Modal
@@ -184,6 +193,33 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 8,
     zIndex: 100,
+  },
+  // Phones: logo + actions on the first row, links wrap onto a second row
+  navbarMobile: {
+    height: 'auto',
+    flexWrap: 'wrap',
+    paddingHorizontal: Spacing.sm,
+    paddingBottom: Spacing.sm,
+  },
+  navLogoMobile: {
+    fontSize: 22,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.sm,
+  },
+  navLinksMobile: {
+    width: '100%',
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 28,
+  },
+  navActionsMobile: {
+    gap: Spacing.md,
+    marginRight: 0,
+  },
+  avatarImageMobile: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
   },
   navLogo: {
     color: AppColors.lilac,

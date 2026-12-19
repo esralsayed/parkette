@@ -1,5 +1,6 @@
 import MissedSvg from '@/assets/svgs/main/Decorative Stars.svg';
 import HeartSvg from '@/assets/svgs/main/heart.svg';
+import { useIsMobile } from '@/constants/responsive';
 import { AppColors, AppFonts, AppFontSizes, ButtonStyles, CardStyles, Spacing } from '@/constants/theme';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useRouter } from 'expo-router';
@@ -29,9 +30,10 @@ const API_URL = `${process.env.EXPO_PUBLIC_API_URL}/api` || "http://localhost:50
 const DiaryPreviewCard = ({ onPress }: { onPress: () => void }) => {
   const today = new Date();
   const dateLabel = today.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const isMobile = useIsMobile();
 
   return (
-    <TouchableOpacity onPress={onPress} activeOpacity={0.85} style={styles.diaryPreviewCard}>
+    <TouchableOpacity onPress={onPress} activeOpacity={0.85} style={[styles.diaryPreviewCard, isMobile && m.diaryPreviewCard]}>
       <View style={styles.diarySpine} />
       <View style={styles.diaryPreviewInner}>
         <Text style={styles.diaryPreviewTitle}>My Diary</Text>
@@ -70,6 +72,7 @@ const HeroSection = ({
   // const miniAvatar = useSessionStore((s) => s.user?.avatar?.miniAvatar ?? null);
   const fallback = resolveAvatarImage("girl_hair1_skin1")!;
   const avatarSource = resolveAvatarImage(miniAvatar) ?? fallback;
+  const isMobile = useIsMobile();
 
   const days = [-2, -1, 0, 1, 2].map((offset) => {
     const d = new Date(today);
@@ -82,10 +85,10 @@ const HeroSection = ({
   });
 
   return (
-    <View style={styles.heroSection}>
+    <View style={[styles.heroSection, isMobile && m.heroSection]}>
 
       {/* left col */}
-<View style={[styles.heroCol, { marginTop: 20 }]}>
+<View style={[styles.heroCol, { marginTop: 20 }, isMobile && m.heroCol]}>
   <View style={{ position: 'relative', alignSelf: 'center' }}>
     <View style={styles.avatarImage}>
         <Image
@@ -125,15 +128,15 @@ const HeroSection = ({
     </TouchableOpacity>
   </View>
 
-  <Text style={styles.heroTitle}>Hi! {userName}</Text>
+  <Text style={[styles.heroTitle, isMobile && m.heroTitle]}>Hi! {userName}</Text>
 </View>
 
       {/* center col */}
-      <View style={[styles.heroCol, { flex: 2 }]}>
+      <View style={[styles.heroCol, { flex: 2 }, isMobile && m.heroCol]}>
         <TouchableOpacity style={styles.calendarCard} onPress={onOpenCalendar} activeOpacity={0.85}>
           <View style={styles.calendarHeader}>
             <Text style={styles.calendarChevron}>‹</Text>
-            <Text style={styles.calendarMonth}>
+            <Text style={[styles.calendarMonth, isMobile && m.calendarText]}>
               {monthNames[today.getMonth()]} {today.getFullYear()}
             </Text>
             <Text style={styles.calendarChevron}>›</Text>
@@ -141,10 +144,10 @@ const HeroSection = ({
           <View style={styles.calendarPreviewRow}>
             {days.map((day, index) => (
               <View key={index} style={[styles.previewDay, day.isToday && styles.previewDayActive]}>
-                <Text style={[styles.previewDayName, day.isToday && styles.previewDayNameActive]}>
+                <Text style={[styles.previewDayName, isMobile && m.calendarText, day.isToday && styles.previewDayNameActive]}>
                   {day.name}
                 </Text>
-                <Text style={[styles.previewDayNumber, day.isToday && styles.previewDayNumberActive]}>
+                <Text style={[styles.previewDayNumber, isMobile && m.calendarText, day.isToday && styles.previewDayNumberActive]}>
                   {day.number}
                 </Text>
                 {day.isToday && <View style={styles.previewDayDot} />}
@@ -167,7 +170,7 @@ const HeroSection = ({
       </View>
 
       {/* right col */}
-      <View style={styles.heroCol}>
+      <View style={[styles.heroCol, isMobile && m.heroCol]}>
         <DiaryPreviewCard onPress={onOpenDiary} />
       </View>
 
@@ -269,35 +272,36 @@ const TokenRewards = ({ completedChapters }: { completedChapters: number[] }) =>
     fetch_();
   }, [userId]);
 
+  const isMobile = useIsMobile();
   if (!data) return null;
 
   return (
     <View>
     <View
-      style={styles.gameCard}
+      style={[styles.gameCard, isMobile && m.gameCard]}
     >
       {/* Left: level + arrows */}
-      <View style={styles.gameCardLeft}>
+      <View style={[styles.gameCardLeft, isMobile && m.gameCardPart]}>
         <View style={styles.gameCardLeftOne}>
-          <Text style={styles.gameCardLabel}>Your level</Text>
-          <Text style={styles.gameCardLabel}>Press to play</Text>
+          <Text style={[styles.gameCardLabel, isMobile && m.gameCardLabel]}>Your level</Text>
+          <Text style={[styles.gameCardLabel, isMobile && m.gameCardLabel]}>Press to play</Text>
           <TouchableOpacity style={styles.levelBlockActive}
           onPress={() => router.push('/protected/chapters')}>
             <Text style={styles.levelBlockNumber}>{data.currentLevel.order}</Text>
           </TouchableOpacity>
-          <Text style={styles.gameCardChapter}>Chapter {data.currentChapter.order}</Text>
+          <Text style={[styles.gameCardChapter, isMobile && m.gameCardChapter]}>Chapter {data.currentChapter.order}</Text>
         </View>
       </View>
 
       {/* Center: 3 token coins */}
-      <View style={styles.gameCardTokens}>
-        <Text style={styles.tokenSectionTitle}>Play to unlock:</Text>
+      <View style={[styles.gameCardTokens, isMobile && m.gameCardPart]}>
+        <Text style={[styles.tokenSectionTitle, isMobile && m.gameCardLabel]}>Play to unlock:</Text>
         <TokenRewards completedChapters={data.completedChapters} />
       </View>
 
       {/* Right: progress bar */}
       {/* Right: SVG progress fill */}
-      <View style={styles.gameCardRight}>
+      <View style={[styles.gameCardRight, isMobile && m.gameCardRight]}>
         {(() => {
           const CHAPTER_ORDER_TO_ID: Record<number, string> = {
             1: '69d2f1ce4c52af68e2ff6468',
@@ -346,6 +350,57 @@ const TokenRewards = ({ completedChapters }: { completedChapters: number[] }) =>
 const Section3 = () => {
   const router = useRouter();
   const { friends, loading } = useCommunity();
+  const isMobile = useIsMobile();
+
+  if (isMobile) {
+    // Phones: the game picture as a banner, friends list and button underneath
+    return (
+      <View style={[styles.section3Wrapper, m.section3]}>
+        <View style={m.section3Image}>
+          <Image
+            source={require('@/assets/images/game_screen.png')}
+            style={{ width: '100%', height: '100%' }}
+            resizeMode="cover"
+          />
+        </View>
+        <View style={m.friendsCard}>
+          <Text style={styles.friendsListTitleOverlay}>My Friends</Text>
+          {loading ? (
+            <ActivityIndicator size="small" color="#fff" />
+          ) : friends.length === 0 ? (
+            <View style={{ marginBottom: 10 }}>
+              <Text style={styles.friendsEmptyOverlay}>No friends yet — add some!</Text>
+              <SecondaryButton
+                title="Add friends"
+                onPress={() => router.push('/community/components/friendsList')}
+              />
+            </View>
+          ) : (
+            friends.map((f) => (
+              <View key={f._id} style={styles.friendRowOverlay}>
+                <View style={styles.friendAvatarOverlay}>
+                  <Text style={styles.friendAvatarTextOverlay}>
+                    {f.username.slice(0, 2).toUpperCase()}
+                  </Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.friendNameOverlay}>{f.username}</Text>
+                  <Text style={styles.friendLevelOverlay}>Level {f.level}</Text>
+                </View>
+              </View>
+            ))
+          )}
+        </View>
+        <TouchableOpacity
+          style={[styles.joinFriendsBtn, m.joinFriendsBtn]}
+          onPress={() => router.push('/protected/Community')}
+          activeOpacity={0.85}
+        >
+          <Text style={[styles.joinFriendsBtnText, m.coachBig]}>Join Friends</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.section3Wrapper}>
@@ -434,6 +489,7 @@ const CoachTipCard = ({ recommendation, userId }: {
   userId: string | null;
 }) => {
   const router = useRouter();
+  const isMobile = useIsMobile();
 
   const copy = {
     retry:     { label: 'Keep practising',  subtext: 'Your coach wants you to try this again',        emoji: '💪' },
@@ -444,7 +500,7 @@ const CoachTipCard = ({ recommendation, userId }: {
 
   return (
     <TouchableOpacity
-      style={coachStyles.card}
+      style={[coachStyles.card, isMobile && m.coachCard]}
       onPress={() => router.push(`/game/level/${recommendation.recommendedLevelId}`)}
       activeOpacity={0.85}
     >
@@ -453,14 +509,14 @@ const CoachTipCard = ({ recommendation, userId }: {
         <View style={coachStyles.avatarWrap}>
           <Text style={{ fontSize: 20 }}>🐱</Text>
         </View>
-        <Text style={coachStyles.headerText}>Coach Cat says...</Text>
+        <Text style={[coachStyles.headerText, isMobile && m.coachBig]}>Coach Cat says...</Text>
       </View>
 
       {/* recommendation body */}
       <View style={coachStyles.body}>
         <View style={coachStyles.textBlock}>
           <Text style={coachStyles.subtext}>{copy.subtext}</Text>
-          <Text style={coachStyles.levelTitle}>
+          <Text style={[coachStyles.levelTitle, isMobile && m.coachBig]}>
             {copy.emoji}  {recommendation.level?.title ?? `Level ${recommendation.level?.order}`}
           </Text>
           {/* reason comes from your backend — one sentence, show it directly */}
@@ -468,7 +524,7 @@ const CoachTipCard = ({ recommendation, userId }: {
         </View>
 
         <View style={coachStyles.playBtn}>
-          <Text style={coachStyles.playBtnText}>Go!</Text>
+          <Text style={[coachStyles.playBtnText, isMobile && m.coachBig]}>Go!</Text>
         </View>
       </View>
     </TouchableOpacity>
@@ -565,6 +621,7 @@ export default function dashboard() {
   const [userName, setUserName] = useState('User');
   const [userId, setUserId] = useState<string | null>(null);
   const [calendarVisible, setCalendarVisible] = useState(false);
+  const isMobile = useIsMobile();
   const [calendarDays, setCalendarDays] = useState<{ date: string; status: string }[]>([]);
   const [calendarLoading, setCalendarLoading] = useState(true);
   const [stats, setStats] = useState<{ totalDaysSinceJoin: number | null; missedDays: number; favoriteDays: number } | null>(null);
@@ -731,12 +788,12 @@ const toggleFavorite = async (dateString: string) => {
 
       <Modal visible={calendarVisible} animationType="slide" transparent>
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
+          <View style={[styles.modalContent, isMobile && m.modalContent]}>
+            <View style={[styles.modalHeader, isMobile && m.modalHeader]}>
               
             {/* Stats pills — same as collapsed */}
             {stats && (
-              <View style={{ flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.md, justifyContent: 'center' }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, marginTop: Spacing.md, justifyContent: 'center' }}>
                 <View style={styles.btnAction}><Text style={styles.btnActionText}>Total: {String(stats.totalDaysSinceJoin ?? '–')}</Text></View>
                 <View style={styles.btnAction}><Text style={styles.btnActionText}>Missed: {String(stats.missedDays)}</Text></View>
                 <View style={styles.btnAction}><Text style={styles.btnActionText}>Favorite: {String(stats.favoriteDays)}</Text></View>
@@ -1391,4 +1448,100 @@ rewardHintText: {
 
   },
 
+});
+// ─── PHONE OVERRIDES (applied on top of the styles above below 700px) ───
+const m = StyleSheet.create({
+  heroSection: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    gap: Spacing.xl,
+    paddingVertical: Spacing.xl,
+    paddingHorizontal: Spacing.md,
+    minHeight: 0,
+  },
+  heroCol: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 'auto',
+    marginTop: 0,
+  },
+  heroTitle: {
+    fontSize: 40,
+    lineHeight: 48,
+    textAlign: 'center',
+  },
+  calendarText: {
+    fontSize: 18,
+  },
+  diaryPreviewCard: {
+    marginTop: 0,
+  },
+  gameCard: {
+    width: '92%',
+    height: 'auto',
+    flexDirection: 'column',
+    marginHorizontal: 0,
+    gap: Spacing.lg,
+    paddingVertical: Spacing.lg,
+  },
+  gameCardPart: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 'auto',
+    marginLeft: 0,
+    justifyContent: 'center',
+  },
+  gameCardLabel: {
+    fontSize: 24,
+    textAlign: 'center',
+  },
+  gameCardChapter: {
+    marginTop: Spacing.sm,
+  },
+  gameCardRight: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 'auto',
+    height: 170,
+  },
+  coachCard: {
+    width: '92%',
+    height: 'auto',
+    marginHorizontal: 0,
+  },
+  coachBig: {
+    fontSize: 22,
+  },
+  section3: {
+    paddingHorizontal: 0,
+    width: '92%',
+    alignSelf: 'center',
+    gap: Spacing.md,
+  },
+  section3Image: {
+    width: '100%',
+    aspectRatio: 2284 / 1204,
+    overflow: 'hidden',
+    borderRadius: 16,
+    borderWidth: 3,
+    borderColor: AppColors.blue,
+  },
+  friendsCard: {
+    backgroundColor: AppColors.blue,
+    borderRadius: 16,
+    overflow: 'hidden',
+    paddingBottom: Spacing.sm,
+  },
+  joinFriendsBtn: {
+    alignSelf: 'center',
+  },
+  modalContent: {
+    width: '100%',
+    maxHeight: undefined,
+    marginTop: 0,
+  },
+  modalHeader: {
+    gap: Spacing.md,
+    flexWrap: 'wrap',
+  },
 });

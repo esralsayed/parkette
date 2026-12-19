@@ -1,4 +1,5 @@
 import Hamster from "@/assets/svgs/community/animals/hamester.svg";
+import { useIsMobile } from "@/constants/responsive";
 import { AppColors, AppFonts } from "@/constants/theme";
 import React, { useEffect, useRef } from "react";
 import {
@@ -65,6 +66,7 @@ const FacebookIcon: React.FC<{ color: string }> = ({ color }) => (
 // ── Footer ────────────────────────────────────────────────────────────────────
 
 const Footer: React.FC = () => {
+  const isMobile = useIsMobile();
   // Floating animation for mascot
   const floatAnim = useRef(new Animated.Value(0)).current;
 
@@ -116,9 +118,9 @@ const Footer: React.FC = () => {
       <View style={styles.grid}>
 
         {/* Row 1: Brand + Social side by side */}
-        <View style={styles.row}>
+        <View style={[styles.row, isMobile && m.row]}>
           {/* Brand */}
-          <View style={styles.brandCol}>
+          <View style={[styles.brandCol, isMobile && m.col]}>
             <Text style={[styles.brandText]}>
               Parkette
             </Text>
@@ -126,7 +128,7 @@ const Footer: React.FC = () => {
 
     
           {/* Learn More */}
-          <View style={styles.col}>
+          <View style={[styles.col, isMobile && m.col]}>
             <Text style={[styles.colHeading]}>
               Learn More
             </Text>
@@ -138,7 +140,7 @@ const Footer: React.FC = () => {
                 accessibilityLabel={link.label}
                 style={styles.navLinkBtn}
               >
-                <Text style={[styles.navLinkText]}>
+                <Text style={[styles.navLinkText, isMobile && m.navLinkText]}>
                   {link.label}
                 </Text>
               </TouchableOpacity>
@@ -146,7 +148,7 @@ const Footer: React.FC = () => {
           </View>
 
           {/* Contact Us */}
-          <View style={styles.col}>
+          <View style={[styles.col, isMobile && m.col]}>
             <Text style={[styles.colHeading]}>
               Contact Us
             </Text>
@@ -167,7 +169,7 @@ const Footer: React.FC = () => {
           </View>
 
                     {/* Social Media */}
-          <View style={styles.col}>
+          <View style={[styles.col, isMobile && m.col]}>
             <Text style={[styles.colHeading]}>
               Social Media
             </Text>
@@ -189,19 +191,21 @@ const Footer: React.FC = () => {
       </View>
 
       {/* ── Mascot ── */}
-      <Animated.View
-        style={[styles.mascot, { transform: [{ translateY: floatAnim }] }]}
-        accessibilityElementsHidden
-      >
-        <Hamster />
-      </Animated.View>
+      {!isMobile && (
+        <Animated.View
+          style={[styles.mascot, { transform: [{ translateY: floatAnim }] }]}
+          accessibilityElementsHidden
+        >
+          <Hamster />
+        </Animated.View>
+      )}
 
       {/* ── Divider ── */}
       <View style={styles.divider} />
 
       {/* ── Copyright ── */}
       <View style={styles.bottomBar}>
-        <Text style={[styles.copyright]}>
+        <Text style={[styles.copyright, isMobile && m.copyright]}>
           © 2025 Parkette | All Rights Reserved
         </Text>
       </View>
@@ -320,3 +324,24 @@ const styles = StyleSheet.create({
 });
 
 export default Footer;
+// Phones: two columns per row instead of four squeezed ones
+const m = StyleSheet.create({
+  row: {
+    flexWrap: "wrap",
+    marginLeft: 0,
+    marginRight: 0,
+    rowGap: 28,
+  },
+  col: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: "47%",
+  },
+  navLinkText: {
+    lineHeight: 22,
+  },
+  copyright: {
+    fontSize: 12,
+    textAlign: "center",
+  },
+});

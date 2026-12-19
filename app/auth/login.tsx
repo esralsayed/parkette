@@ -1,3 +1,4 @@
+import { useIsMobile } from '@/constants/responsive';
 import { AppColors, AppFonts, AppFontSizes, Spacing } from '@/constants/theme';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
@@ -87,6 +88,7 @@ export default function Login() {
   };
 
   const isChild = activeTab === 'child';
+  const isMobile = useIsMobile();
 
   return (
     <View style={styles.container}>
@@ -117,9 +119,9 @@ export default function Login() {
       <View style={styles.headerContainer}>
         <Image
           source={require('../../assets/images/chapters/Cat.png')}
-          style={styles.catImage}
+          style={[styles.catImage, isMobile && m.catImage]}
         />
-        <Text style={[AppFonts.header, styles.headerTitle]}>
+        <Text style={[AppFonts.header, styles.headerTitle, isMobile && m.headerTitle]}>
           {isChild ? 'Welcome back!' : 'Parent Login'}
         </Text>
       </View>
@@ -222,6 +224,7 @@ export default function Login() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    overflow: 'hidden',   // the scrolling background is 200% wide
     backgroundColor: AppColors.lilac,
     justifyContent: 'center',
     alignItems: 'center',
@@ -362,5 +365,16 @@ const styles = StyleSheet.create({
     fontSize: 11,
     letterSpacing: 1.5,
     fontFamily: AppFonts.bodySmall.fontFamily,
+  },
+});
+// Phones: smaller cat and title so the header fits on one line
+const m = StyleSheet.create({
+  catImage: {
+    width: 80,
+    height: 80,
+  },
+  headerTitle: {
+    fontSize: 30,
+    letterSpacing: 2,
   },
 });

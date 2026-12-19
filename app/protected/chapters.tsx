@@ -11,6 +11,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Dimensions,
+  useWindowDimensions,
   ImageBackground,
   ScrollView,
   StyleSheet,
@@ -18,6 +19,7 @@ import {
   TouchableOpacity,
   View
 } from "react-native";
+import { MOBILE_BREAKPOINT } from '@/constants/responsive';
 const { width, height } = Dimensions.get("window");
 
 const APIURL = `${process.env.EXPO_PUBLIC_API_URL}/api/chapters` || "http://localhost:5000/api/chapters";
@@ -52,6 +54,12 @@ const cardMarginHorizontal = 40;
 const Chapters = () => {
   const router = useRouter();
   const scrollViewRef = useRef<ScrollView>(null);
+  // Phones: one wide card centred at a time; desktop keeps the original sizes
+  const { width: winWidth } = useWindowDimensions();
+  const isMobile = winWidth < MOBILE_BREAKPOINT;
+  const cw = isMobile ? winWidth * 0.78 : cardWidth;
+  const cm = isMobile ? 12 : cardMarginHorizontal;
+  const step = isMobile ? cw + cm * 2 : cardWidth + 16;
   const [currentIndex, setCurrentIndex] = useState(0);
   const [userName, setUserName] = useState("User");
   const [userId, setUserId] = useState<string | null>(null);
@@ -110,13 +118,13 @@ const Chapters = () => {
 
   const handleScroll = (event: any) => {
     const contentOffset = event.nativeEvent.contentOffset.x;
-    const index = Math.round(contentOffset / (cardWidth + 16));
+    const index = Math.round(contentOffset / step);
     setCurrentIndex(index);
   };
 
   const scrollTo = (index: number) => {
     if (scrollViewRef.current && index >= 0 && index < allChapters.length) {
-      scrollViewRef.current.scrollTo({ x: index * (cardWidth + 16), animated: true });
+      scrollViewRef.current.scrollTo({ x: index * step, animated: true });
       setCurrentIndex(index);
     }
   };
@@ -145,7 +153,11 @@ const Chapters = () => {
             onScroll={handleScroll}
             scrollEventThrottle={16}
             decelerationRate="fast"
-            contentContainerStyle={styles.scrollContentContainer}
+            snapToInterval={isMobile ? step : undefined}
+            contentContainerStyle={[
+              styles.scrollContentContainer,
+              isMobile && { paddingHorizontal: (winWidth - cw) / 2 - cm },
+            ]}
           >
             {allChapters.length === 0 ? (
               <View style={styles.emptyState}>
@@ -160,7 +172,7 @@ const Chapters = () => {
                   key={chapter.id} 
                   style={[
                     styles.chapterSlideWrapper,
-                    { width: cardWidth, marginHorizontal: cardMarginHorizontal }
+                    { width: cw, marginHorizontal: cm }
                   ]}
                 >
                     {!chapter.unlocked && (
