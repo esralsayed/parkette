@@ -174,7 +174,7 @@ export default function GameLanding() {
 
   // Sizes that follow the scene width (with sensible minimums)
   const titleSize = Math.max(22, unit * 2.1);
-  const btnFont = Math.max(14, unit * 0.95);
+  const btnFont = Math.max(16, unit * 1.4);
   const charW = CHAR_W * unit;
   const charH = CHAR_H * unit;
 
@@ -274,9 +274,9 @@ export default function GameLanding() {
           <View style={styles.mobileControls}>
             {dpad(38)}
             <View style={styles.mobileButtons}>
-              <PixelButton label="Customize" onPress={goCustomize} fontSize={18} style={styles.mobileBtn} />
-              <PixelButton label="Start" onPress={goChapters} fontSize={22} style={[styles.mobileBtn, styles.mobileStart]} />
-              <PixelButton label="Chapter" onPress={goChapters} fontSize={18} style={styles.mobileBtn} />
+              <PixelButton label="Customize" onPress={goCustomize} fontSize={22} style={styles.mobileBtn} />
+              <PixelButton label="Start" onPress={goChapters} fontSize={26} style={[styles.mobileBtn, styles.mobileStart]} />
+              <PixelButton label="Chapter" onPress={goChapters} fontSize={22} style={styles.mobileBtn} />
             </View>
             <Text style={styles.hint}>Use the arrows to move your character!</Text>
           </View>
@@ -392,8 +392,8 @@ const styles = StyleSheet.create({
   hint: {
     fontFamily: AppFonts.bodySmall.fontFamily,
     color: AppColors.blue,
-    opacity: 0.6,
-    fontSize: 14,
+    opacity: 0.75,
+    fontSize: 18,
     marginTop: 18,
     textAlign: "center",
   },
