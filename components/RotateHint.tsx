@@ -13,9 +13,13 @@ import {
   View,
 } from 'react-native';
 
-// Full-screen "turn your phone sideways" overlay for the game scenes.
+// Full-screen "turn your phone sideways" overlay for the game and community scenes.
 // Only appears on a phone held upright; disappears as soon as it is rotated.
-export default function RotateHint() {
+export default function RotateHint({
+  message = 'The adventure needs a wider screen to play.',
+  backLabel = 'Back to home',
+  backTo = '/protected/dashboard',
+}: { message?: string; backLabel?: string; backTo?: string } = {}) {
   const { width, height } = useWindowDimensions();
   const router = useRouter();
   const tilt = useRef(new Animated.Value(0)).current;
@@ -49,10 +53,10 @@ export default function RotateHint() {
       </Animated.View>
 
       <Text style={styles.title}>Turn your phone sideways!</Text>
-      <Text style={styles.sub}>The adventure needs a wider screen to play.</Text>
+      <Text style={styles.sub}>{message}</Text>
 
-      <TouchableOpacity style={styles.back} onPress={() => router.replace('/protected/dashboard')}>
-        <Text style={styles.backText}>Back to home</Text>
+      <TouchableOpacity style={styles.back} onPress={() => router.replace(backTo as any)}>
+        <Text style={styles.backText}>{backLabel}</Text>
       </TouchableOpacity>
     </View>
   );

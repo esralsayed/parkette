@@ -1,4 +1,5 @@
 import Boat1 from "@/assets/svgs/community/boat1.svg";
+import RotateHint from '@/components/RotateHint';
 import Bush1 from "@/assets/svgs/community/bush1.svg";
 import Character1 from "@/assets/svgs/community/char1.svg";
 import Cloud2 from "@/assets/svgs/community/cloud2.svg";
@@ -16,7 +17,7 @@ import Swing from "@/assets/svgs/community/swing.svg";
 import Tree1 from "@/assets/svgs/community/tree.svg";
 import Locked from "@/assets/svgs/game/Lock.svg";
 import { AppColors, AppFonts, AppFontSizes, Spacing } from "@/constants/theme";
-import React from "react";
+import React, { createContext, useContext } from "react";
 import {
   Alert,
   Dimensions,
@@ -26,6 +27,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  useWindowDimensions,
   ViewStyle
 } from "react-native";
 import NavBar from "../../components/navbar";
@@ -38,14 +40,28 @@ import { EmojiBar, InstantMessageBar, MessageBar } from "./Messages&Posts";
 import FeedGame from "./minigames/FeedGame";
 import CatchFishGame from "./minigames/FishGame";
 
-const { width, height } = Dimensions.get("window");
-const isDesktopLike = width > 800;
+// The world is drawn in fixed desktop pixels (the house alone is 1200x1000).
+// On short screens (a phone held sideways) draw it at DESIGN_H tall and shrink the
+// whole thing to fit, so it looks like desktop, only smaller. Desktop: scale 1, as before.
+const NAVBAR_SPACE = 60;   // the scroll area starts below the navbar
+const DESIGN_H = 900;      // tall enough for the house (it reaches 550px above the ground)
 
+function sceneLayout(width: number, height: number) {
+  const isDesktopLike = width > 800;
+  if (width > height && height < 600) {
+    const scale = (height - NAVBAR_SPACE) / DESIGN_H;
+    const pageWidth = width / scale;   // each area still fills the screen once shrunk
+    return { scale, pageWidth, sceneWidth: pageWidth * 4, sceneHeight: DESIGN_H };
+  }
+  // Each "page" is one screen wide, 4 pages total
+  return { scale: 1, pageWidth: width, sceneWidth: width * 4, sceneHeight: isDesktopLike ? height : 3000 };
+}
 
-// Each "page" is PAGE_WIDTH wide
-const PAGE_WIDTH = isDesktopLike ? width : width;
-const SCENE_WIDTH = PAGE_WIDTH * 4; // 4 pages total
-const SCENE_HEIGHT = isDesktopLike ? height : 3000;
+const SceneSize = createContext(sceneLayout(Dimensions.get("window").width, Dimensions.get("window").height));
+const useSceneSize = () => {
+  const l = useContext(SceneSize);
+  return { PAGE_WIDTH: l.pageWidth, SCENE_WIDTH: l.sceneWidth, SCENE_HEIGHT: l.sceneHeight };
+};
 
 // ─────────────────────────────────────────────
 // SCENE BUTTON
@@ -152,6 +168,7 @@ const Ground = ({ totalWidth }: { totalWidth: number }) => (
  */
 const Page1 = ({ offsetX, groundY, avatarSource }: { offsetX: number; groundY: number,   avatarSource: ImageSourcePropType | null;
  }) => {
+  const { PAGE_WIDTH, SCENE_WIDTH, SCENE_HEIGHT } = useSceneSize();
   // Read session participants directly from Zustand
   const session = useCommunitySession((state) => state.session);
   const participants = session?.participants ?? [];
@@ -228,6 +245,7 @@ const Page1 = ({ offsetX, groundY, avatarSource }: { offsetX: number; groundY: n
  * Page 2: Swing, Seesaw (Ride), extra Tree
  */
 const Page2 = ({ offsetX, groundY }: { offsetX: number; groundY: number }) => {
+  const { PAGE_WIDTH, SCENE_WIDTH, SCENE_HEIGHT } = useSceneSize();
   const session = useCommunitySession((state) => state.session);
   const participants = session?.participants ?? [];
   const player = participants[2] ?? null; // 3rd participant
@@ -285,6 +303,7 @@ const Page2 = ({ offsetX, groundY }: { offsetX: number; groundY: number }) => {
 const Page3 = ({ offsetX, groundY, onFishPress, onBoatPress }: { offsetX: number; groundY: number, onFishPress : () => void, 
   onBoatPress:() => void,
  }) => {
+  const { PAGE_WIDTH, SCENE_WIDTH, SCENE_HEIGHT } = useSceneSize();
   const waterTop = groundY;
   const session = useCommunitySession((state) => state.session);
   const participants = session?.participants ?? [];
@@ -342,6 +361,7 @@ const Page3 = ({ offsetX, groundY, onFishPress, onBoatPress }: { offsetX: number
 const Page4 = ({ offsetX, groundY, onFeedPress, unlockedItems }: { offsetX: number; groundY: number, onFeedPress:() => void,
   unlockedItems: { type: string; itemId: string }[];
  }) => {
+  const { PAGE_WIDTH, SCENE_WIDTH, SCENE_HEIGHT } = useSceneSize();
   console.log(unlockedItems)
   const feedUnlocked = unlockedItems.some((u) => u.itemId === 'feed_game');
   console.log(feedUnlocked , "is feed unlocked");
@@ -430,6 +450,7 @@ const Scene = ({
   unlockedItems: { type: string; itemId: string }[];
   avatarSource: ImageSourcePropType | null;   // ← NEW
 }) => {
+  const { PAGE_WIDTH, SCENE_WIDTH, SCENE_HEIGHT } = useSceneSize();
   console.log(" in scene," , unlockedItems)
   return (
     <>
@@ -476,7 +497,21 @@ const Scene = ({
 // ─────────────────────────────────────────────
 import { resolveAvatarImage } from "@/app/resolveAvatar";
 import { EMOJIS } from "./Messages&Posts";
+// On a phone held upright, ask to turn it sideways (same hint as the game levels)
 export default function CommunityLanding() {
+  return (
+    <View style={{ flex: 1 }}>
+      <CommunityLandingScreen />
+      <RotateHint
+        message="The playground needs a wider screen."
+        backLabel="Back to Community"
+        backTo="/protected/Community"
+      />
+    </View>
+  );
+}
+
+function CommunityLandingScreen() {
   const { friends: allFriends, send, leave, broadcast } = useCommunity();
 
   const session = useCommunitySession((state) => state.session);
@@ -504,6 +539,11 @@ export default function CommunityLanding() {
   const [sceneMessages, setSceneMessages] = React.useState<
     { id: number; name: string; content: React.ReactNode; x: number; y: number }[]
   >([]);
+
+  // Live size, so turning the phone re-lays out the world
+  const { width: winW, height: winH } = useWindowDimensions();
+  const layout = sceneLayout(winW, winH);
+  const { scale, sceneWidth: SCENE_WIDTH, sceneHeight: SCENE_HEIGHT } = layout;
 
   // Ground sits at 62% of scene height
   const groundY = SCENE_HEIGHT * 0.62;
@@ -615,8 +655,8 @@ const addEmojiMessage = async (emoji: string) => {
             Leave Session
           </Text>
         </TouchableOpacity>
-        <EmojiBar onSelect={addEmojiMessage} />
-        <InstantMessageBar friends={friends} onSend={send} />
+        <EmojiBar onSelect={addEmojiMessage} compact={scale < 1} />
+        <InstantMessageBar friends={friends} onSend={send} compact={scale < 1} />
       </View>
 
       {/* Scrollable world — always horizontal so all 4 pages are side-by-side */}
@@ -626,11 +666,19 @@ const addEmojiMessage = async (emoji: string) => {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ flexGrow: 1, paddingTop: 60 }}
       >
+        <SceneSize.Provider value={layout}>
+        {/* outer box = the shrunk size (what scrolls); inner = full-size world, scaled from its top-left */}
+        <View style={{ width: SCENE_WIDTH * scale, height: SCENE_HEIGHT * scale, overflow: "hidden" }}>
         <View
           style={{
             width: SCENE_WIDTH,
             height: SCENE_HEIGHT,
             position: "relative",
+            transform: scale === 1 ? undefined : [
+              { translateX: -SCENE_WIDTH * (1 - scale) / 2 },
+              { translateY: -SCENE_HEIGHT * (1 - scale) / 2 },
+              { scale },
+            ],
           }}
         >
           <Scene messages={sceneMessages} groundY={groundY}
@@ -641,6 +689,8 @@ const addEmojiMessage = async (emoji: string) => {
           avatarSource={avatarSource}
            />
         </View>
+        </View>
+        </SceneSize.Provider>
       </ScrollView>
       <FeedGame visible={showFeedGame} onClose={() => setShowFeedGame(false)} />
       <CatchFishGame visible={showFishGame} onClose={() => setShowFishGame(false)} />

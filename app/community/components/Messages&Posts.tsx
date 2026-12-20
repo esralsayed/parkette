@@ -22,16 +22,19 @@ import {
 export function InstantMessageBar({
   friends,
   onSend,
+  compact = false,
 }: {
   friends: any[];
   onSend: (receiverId: string, message: string) => void;
+  compact?: boolean;   // smaller and higher up, for a phone held sideways
 }) {
+  const btn = compact ? 56 : 80;
   const [open, setOpen] = useState(false);
   const [selectedFriend, setSelectedFriend] = useState<any>(null);
   const [text, setText] = useState("");
 
   return (
-    <View style={{ position: "absolute", right: 20, top: 200, zIndex: 100 }}>
+    <View style={{ position: "absolute", right: 20, top: compact ? 130 : 200, zIndex: 100 }}>
       {/* MAIN BUTTON */}
         <TouchableOpacity
         onPress={() => setOpen((p) => !p)}
@@ -39,8 +42,8 @@ export function InstantMessageBar({
             backgroundColor: AppColors.lilac,
             padding: 10,
             borderRadius: 12,
-            width: 80,
-            height: 80,
+            width: btn,
+            height: btn,
             alignItems: "center",
             justifyContent: "center",
             borderWidth: 2,
@@ -52,7 +55,7 @@ export function InstantMessageBar({
             elevation: 4,
         }}
         >
-        <Message width={80} height={80} />
+        <Message width={btn} height={btn} />
         </TouchableOpacity>
 
 {/* FRIEND LIST */}
@@ -260,17 +263,17 @@ const stylesMsg = StyleSheet.create({
 ];
 
 
-export function EmojiBar({ onSelect }: { onSelect: (emoji: string) => void }) {
+export function EmojiBar({ onSelect, compact = false }: { onSelect: (emoji: string) => void; compact?: boolean }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <View style={stylesEmoji.wrapper}>
+    <View style={[stylesEmoji.wrapper, compact && { top: 130 }]}>
       {/* trigger */}
         <TouchableOpacity
         onPress={() => setOpen((p) => !p)}
-        style={[stylesEmoji.trigger, open && stylesEmoji.triggerActive]}
+        style={[stylesEmoji.trigger, open && stylesEmoji.triggerActive, compact && { width: 56, height: 56 }]}
         >
-            <Plain width={60} height={60} />   {/* ← no <Text> wrapper */}
+            <Plain width={compact ? 42 : 60} height={compact ? 42 : 60} />   {/* ← no <Text> wrapper */}
         </TouchableOpacity>
 
       {/* expanded bar */}
