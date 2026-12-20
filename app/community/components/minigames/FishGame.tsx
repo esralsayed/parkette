@@ -5,29 +5,26 @@ import Fish3 from "@/assets/svgs/community/animals/seahorse.svg";
 import Fish2 from "@/assets/svgs/community/animals/shark.svg";
 import Boat1 from "@/assets/svgs/community/boat1.svg";
 import Senara from "@/assets/svgs/community/senara.svg";
+import RotateHint from "@/components/RotateHint";
+import { isShortLandscape } from "@/constants/responsive";
 import { AppColors, AppFonts } from "@/constants/theme";
 import { SvgProps } from 'react-native-svg';
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Animated,
-  Dimensions,
   Modal,
   Text,
   TouchableOpacity,
   TouchableWithoutFeedback,
+  useWindowDimensions,
   Vibration,
   View,
 } from "react-native";
 
-const { width: SW, height: SH } = Dimensions.get("window");
-
 // ─────────────────────────────────────────────
 // CONSTANTS
 // ─────────────────────────────────────────────
-
-const POND_HEIGHT = SH * 0.52;
-const POND_WIDTH  = SW;
 
 type Difficulty = "easy" | "normal" | "hard";
 
@@ -187,10 +184,11 @@ interface DiffPickerProps {
   title: string;
   subtitle: string;
   topEmoji: string;
+  compact?: boolean;
   onPick: (d: Difficulty) => void;
 }
 
-const DiffPicker: React.FC<DiffPickerProps> = ({ title, subtitle, topEmoji, onPick }) => (
+const DiffPicker: React.FC<DiffPickerProps> = ({ title, subtitle, topEmoji, compact = false, onPick }) => (
   <View
     style={{
       position: "absolute",
@@ -201,12 +199,12 @@ const DiffPicker: React.FC<DiffPickerProps> = ({ title, subtitle, topEmoji, onPi
       backgroundColor: AppColors.blue,   // ← was lilac, making text invisible
       alignItems: "center",
       justifyContent: "center",
-      gap: 10,
+      gap: compact ? 6 : 10,
       zIndex: 30,
     }}
   >
-    <Text style={{ fontSize: 58 }}>{topEmoji}</Text>
-    <Text style={{ color: AppColors.lilac, fontSize: 42, fontWeight: "800", ...AppFonts.title }}>
+    <Text style={{ fontSize: compact ? 40 : 58 }}>{topEmoji}</Text>
+    <Text style={{ color: AppColors.lilac, fontSize: compact ? 32 : 42, fontWeight: "800", ...AppFonts.title }}>
       {title}
     </Text>
     <Text style={{ color: AppColors.lilac, fontSize: 18, ...AppFonts.body, textAlign: 'center', paddingHorizontal: 20 }}>
@@ -221,12 +219,12 @@ const DiffPicker: React.FC<DiffPickerProps> = ({ title, subtitle, topEmoji, onPi
             borderWidth: 2.5,
             borderColor: AppColors.lilac,
             borderRadius: 12,
-            paddingHorizontal: 18,
+            paddingHorizontal: compact ? 28 : 18,
             paddingVertical: 10,
           }}
           activeOpacity={0.7}
         >
-          <Text style={{ color: AppColors.lilac, fontWeight: "800", fontSize: 14, ...AppFonts.body }}>
+          <Text style={{ color: AppColors.lilac, fontWeight: "800", fontSize: compact ? 22 : 14, ...AppFonts.body }}>
             {d.charAt(0).toUpperCase() + d.slice(1)}
           </Text>
         </TouchableOpacity>
@@ -247,6 +245,14 @@ interface CatchFishGameProps {
 type GamePhase = "menu" | "playing" | "over";
 
 export default function CatchFishGame({ visible, onClose }: CatchFishGameProps) {
+  const { width: winW, height: winH } = useWindowDimensions();
+  const compact = isShortLandscape(winW, winH);
+  // Where fish may swim. Kept live in a ref, because the game loop outlives renders and
+  // the phone can be turned; on short screens it is the pond's real (measured) height.
+  const pondRef = useRef({ width: winW, height: winH * 0.52 });
+  pondRef.current.width = winW;
+  if (!compact) pondRef.current.height = winH * 0.52;
+
   const [phase, setPhase]         = useState<GamePhase>("menu");
   const [diff, setDiff]           = useState<Difficulty>("normal");
   const [score, setScore]         = useState(0);
@@ -287,6 +293,7 @@ export default function CatchFishGame({ visible, onClose }: CatchFishGameProps) 
   // ── SPAWN a fish
   const spawnFish = useCallback((currentDiff: Difficulty) => {
     const cfg = DIFFS[currentDiff];
+    const { width: POND_WIDTH, height: POND_HEIGHT } = pondRef.current;
     const type = FISH_TYPES[Math.floor(Math.random() * FISH_TYPES.length)];
     const goRight = Math.random() > 0.5;
     const startX = goRight ? -60 : POND_WIDTH + 10;
@@ -323,7 +330,7 @@ export default function CatchFishGame({ visible, onClose }: CatchFishGameProps) 
       const next = cur + f.speed * dt;
       f.x.setValue(next);
 
-      const escaped = f.goRight ? next > POND_WIDTH + 80 : next < -100;
+      const escaped = f.goRight ? next > pondRef.current.width + 80 : next < -100;
       if (escaped) {
         toRemove.push(f.id);
         if (!f.type.isEvil) {
@@ -436,9 +443,9 @@ export default function CatchFishGame({ visible, onClose }: CatchFishGameProps) 
       <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "flex-end" }}>
         <View
           style={{
-            height: SH * 0.9,
+            height: compact ? winH : winH * 0.9,
             backgroundColor: AppColors.blue,
-            borderRadius: 28,
+            borderRadius: compact ? 0 : 28,
             overflow: "hidden",
           }}
         >
@@ -450,22 +457,31 @@ export default function CatchFishGame({ visible, onClose }: CatchFishGameProps) 
               alignItems: "center",
               justifyContent: "space-between",
               paddingHorizontal: 18,
-              paddingVertical: 12,
+              paddingVertical: compact ? 4 : 12,
             }}
           >
-            <Text style={{ color: AppColors.lilac, fontSize: 42, ...AppFonts.title }}>
+            <Text style={{ color: AppColors.lilac, fontSize: compact ? 26 : 42, ...AppFonts.title }}>
               Catch the Fish!
             </Text>
             <View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>
               <View style={{ backgroundColor: AppColors.lilac, borderRadius: 50, paddingHorizontal: 12, paddingVertical: 3, borderWidth: 2.5, borderColor: "#2a3fa0" }}>
-                <Text style={{ ...AppFonts.body,color: AppColors.blue, fontSize: 28 }}>
+                <Text style={{ ...AppFonts.body,color: AppColors.blue, fontSize: compact ? 22 : 28 }}>
                   Score: {score}
                 </Text>
               </View>
               <View style={{ backgroundColor: AppColors.lilac, borderRadius: 50, paddingHorizontal: 12, paddingVertical: 3, borderWidth: 2.5, borderColor: "#2a3fa0" }}>
-                <Text style={{ fontSize: 24 }}>{heartsDisplay()}</Text>
+                <Text style={{ fontSize: compact ? 18 : 24 }}>{heartsDisplay()}</Text>
               </View>
-              <TouchableOpacity onPress={() => { stopAll(); setPhase("menu"); onClose(); }}>
+              {/* short screens drop the bottom bar to give the pond room, so Restart moves up here */}
+              {compact && phase === "playing" && (
+                <TouchableOpacity
+                  onPress={() => { stopAll(); setFishes([]); setPhase("menu"); }}
+                  style={{ backgroundColor: AppColors.lilac, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 5 }}
+                >
+                  <Text style={{ color: AppColors.blue, fontSize: 22, ...AppFonts.body }}>Restart</Text>
+                </TouchableOpacity>
+              )}
+              <TouchableOpacity hitSlop={10} accessibilityLabel="Close" onPress={() => { stopAll(); setPhase("menu"); onClose(); }}>
                 <Text style={{ ...AppFonts.body,color: AppColors.lilac, fontSize: 22, fontWeight: "800" }}>✕</Text>
               </TouchableOpacity>
             </View>
@@ -476,6 +492,7 @@ export default function CatchFishGame({ visible, onClose }: CatchFishGameProps) 
 
           {/* ── POND ── */}
           <View
+            onLayout={(e) => { if (compact) pondRef.current.height = e.nativeEvent.layout.height; }}
             style={{
               flex: 1,
               backgroundColor: "#bddcff",
@@ -488,7 +505,7 @@ export default function CatchFishGame({ visible, onClose }: CatchFishGameProps) 
 
             {/* Decorative scene SVGs from Page3 */}
             <View pointerEvents="none" style={{ position: "absolute", bottom: 30, left: -20, zIndex: 1 }}>
-              <Boat1 width={220} height={220} />
+              <Boat1 width={compact ? 150 : 220} height={compact ? 150 : 220} />
             </View>
             <View pointerEvents="none" style={{ position: "absolute", bottom: 10, right: 10, zIndex: 1 }}>
               <Senara width={100} height={100} />
@@ -523,6 +540,7 @@ export default function CatchFishGame({ visible, onClose }: CatchFishGameProps) 
             {phase === "menu" && (
               <DiffPicker
                 topEmoji="🐟"
+                compact={compact}
                 title="Catch the Fish!"
                 subtitle="Tap fish before they swim away — avoid the shark!"
                 onPick={startGame}
@@ -533,6 +551,7 @@ export default function CatchFishGame({ visible, onClose }: CatchFishGameProps) 
             {phase === "over" && (
               <DiffPicker
                 topEmoji="🏆"
+                compact={compact}
                 title={endGrade()}
                 subtitle={`Final score: ${score} pts — play again?`}
                 onPick={startGame}
@@ -541,7 +560,7 @@ export default function CatchFishGame({ visible, onClose }: CatchFishGameProps) 
           </View>
 
           {/* ── BOTTOM BAR ── */}
-          <View style={{ backgroundColor: AppColors.blue, padding: 12, flexDirection: "row", justifyContent: "center", gap: 12 }}>
+          {!compact && <View style={{ backgroundColor: AppColors.blue, padding: 12, flexDirection: "row", justifyContent: "center", gap: 12 }}>
             <TouchableOpacity
               onPress={() => { stopAll(); setFishes([]); setPhase("menu"); }}
               style={{
@@ -577,9 +596,15 @@ export default function CatchFishGame({ visible, onClose }: CatchFishGameProps) 
                 Go Back
               </Text>
             </TouchableOpacity>
-          </View>
+          </View>}
         </View>
       </View>
+      {/* the game covers the page's own hint, so it needs one too */}
+      <RotateHint
+        message="This game needs a wider screen."
+        backLabel="Back to Community"
+        backTo="/protected/Community"
+      />
     </Modal>
   );
 }

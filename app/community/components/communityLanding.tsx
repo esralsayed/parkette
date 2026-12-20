@@ -1,5 +1,6 @@
 import Boat1 from "@/assets/svgs/community/boat1.svg";
 import RotateHint from '@/components/RotateHint';
+import { isShortLandscape } from '@/constants/responsive';
 import Bush1 from "@/assets/svgs/community/bush1.svg";
 import Character1 from "@/assets/svgs/community/char1.svg";
 import Cloud2 from "@/assets/svgs/community/cloud2.svg";
@@ -17,9 +18,9 @@ import Swing from "@/assets/svgs/community/swing.svg";
 import Tree1 from "@/assets/svgs/community/tree.svg";
 import Locked from "@/assets/svgs/game/Lock.svg";
 import { AppColors, AppFonts, AppFontSizes, Spacing } from "@/constants/theme";
-import React, { createContext, useContext } from "react";
+import { useFocusEffect } from "expo-router";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import {
-  Alert,
   Dimensions,
   Image,
   ImageSourcePropType,
@@ -48,7 +49,7 @@ const DESIGN_H = 900;      // tall enough for the house (it reaches 550px above 
 
 function sceneLayout(width: number, height: number) {
   const isDesktopLike = width > 800;
-  if (width > height && height < 600) {
+  if (isShortLandscape(width, height)) {
     const scale = (height - NAVBAR_SPACE) / DESIGN_H;
     const pageWidth = width / scale;   // each area still fills the screen once shrunk
     return { scale, pageWidth, sceneWidth: pageWidth * 4, sceneHeight: DESIGN_H };
@@ -358,7 +359,7 @@ const Page3 = ({ offsetX, groundY, onFishPress, onBoatPress }: { offsetX: number
 /**
  * Page 4: Animals, Trees, Bushes, Feed button
  */
-const Page4 = ({ offsetX, groundY, onFeedPress, unlockedItems }: { offsetX: number; groundY: number, onFeedPress:() => void,
+const Page4 = ({ offsetX, groundY, onFeedPress, onFeedLocked, unlockedItems }: { offsetX: number; groundY: number, onFeedPress:() => void, onFeedLocked: () => void,
   unlockedItems: { type: string; itemId: string }[];
  }) => {
   const { PAGE_WIDTH, SCENE_WIDTH, SCENE_HEIGHT } = useSceneSize();
@@ -422,7 +423,7 @@ const Page4 = ({ offsetX, groundY, onFeedPress, unlockedItems }: { offsetX: numb
       name={feedUnlocked ? "Feeding" : 'Feed'}
       x={offsetX + PAGE_WIDTH / 2 - 40}
       y={groundY + 10}
-      onPress={feedUnlocked ? onFeedPress : () => Alert.alert('Complete chapter 2 to unlock')} 
+      onPress={feedUnlocked ? onFeedPress : onFeedLocked}
     />
   </>
 );
@@ -437,6 +438,7 @@ const Scene = ({
   messages,
   groundY,
   onFeedPress,
+  onFeedLocked,
   onFishPress, 
   onBoatPress,
   unlockedItems, 
@@ -445,6 +447,7 @@ const Scene = ({
   messages: { id: number; name: string; content: React.ReactNode; x: number; y: number }[];
   groundY: number;
   onFeedPress: () => void
+  onFeedLocked: () => void
   onFishPress : () => void
   onBoatPress : () => void
   unlockedItems: { type: string; itemId: string }[];
@@ -462,7 +465,7 @@ const Scene = ({
       <Page1 offsetX={0} groundY={groundY} avatarSource={avatarSource} />
       <Page2 offsetX={PAGE_WIDTH} groundY={groundY} />
       <Page3 offsetX={PAGE_WIDTH * 2} groundY={groundY} onFishPress={onFishPress} onBoatPress={onBoatPress} />
-      <Page4 offsetX={PAGE_WIDTH * 3} groundY={groundY} onFeedPress={onFeedPress} unlockedItems = {unlockedItems}  />
+      <Page4 offsetX={PAGE_WIDTH * 3} groundY={groundY} onFeedPress={onFeedPress} onFeedLocked={onFeedLocked} unlockedItems = {unlockedItems}  />
 
       {/* Page dividers (subtle) */}
       {[1, 2, 3].map((i) => (
@@ -519,6 +522,39 @@ function CommunityLandingScreen() {
   const sessionId = session?._id ?? null;
   const user = useSessionStore((state) => state.user)
   const unlockedItems = user?.unlockedItems ?? [];
+
+  // The stored user is a copy from login, so a reward earned since then is missing from it.
+  // Ask the server each time this page opens; if that fails, keep what we have.
+  useFocusEffect(
+    useCallback(() => {
+      if (!currentUserId) return;
+      let active = true;
+      (async () => {
+        try {
+          const res = await fetch(`${process.env.EXPO_PUBLIC_API_URL}/api/chapters/${currentUserId}/rewards`);
+          if (!res.ok) return;
+          const data = await res.json();
+          const { user: current, updateUser } = useSessionStore.getState();
+          if (active && current?.id === currentUserId && Array.isArray(data.unlockedItems)) {
+            await updateUser({ unlockedItems: data.unlockedItems });
+          }
+        } catch (e) {
+          console.error("Failed to refresh rewards", e);
+        }
+      })();
+      return () => { active = false; };
+    }, [currentUserId])
+  );
+
+  // Short message over the world (Alert.alert does nothing on the web).
+  // A new object per tap restarts the timer.
+  const [notice, setNotice] = useState<{ text: string } | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(null), 3500);
+    return () => clearTimeout(t);
+  }, [notice]);
+
     // ── Resolve the user's miniAvatar to an image asset ──────────────────────
   const miniAvatarString = user?.avatar?.miniAvatar ?? null;
   const avatarSource     = resolveAvatarImage(miniAvatarString);   // ← NEW
@@ -683,6 +719,7 @@ const addEmojiMessage = async (emoji: string) => {
         >
           <Scene messages={sceneMessages} groundY={groundY}
           onFeedPress={() => setShowFeedGame(true)}
+          onFeedLocked={() => setNotice({ text: 'Finish Chapter 2 to unlock the Feed game!' })}
           onFishPress={() => setShowFishGame(true)}
           onBoatPress={() => setShowBoatGame(true)}
           unlockedItems={unlockedItems}
@@ -692,6 +729,29 @@ const addEmojiMessage = async (emoji: string) => {
         </View>
         </SceneSize.Provider>
       </ScrollView>
+      {notice && (
+        <View
+          accessibilityRole="alert"
+          style={{
+            position: "absolute",
+            bottom: 24,
+            alignSelf: "center",
+            maxWidth: "90%",
+            zIndex: 200,
+            pointerEvents: "none",
+            backgroundColor: AppColors.lilac,
+            borderWidth: 3,
+            borderColor: AppColors.blue,
+            borderRadius: 12,
+            paddingHorizontal: Spacing.lg,
+            paddingVertical: Spacing.md,
+          }}
+        >
+          <Text style={{ ...AppFonts.body, color: AppColors.blue, fontSize: 24, textAlign: "center" }}>
+            {notice.text}
+          </Text>
+        </View>
+      )}
       <FeedGame visible={showFeedGame} onClose={() => setShowFeedGame(false)} />
       <CatchFishGame visible={showFishGame} onClose={() => setShowFishGame(false)} />
     </View>

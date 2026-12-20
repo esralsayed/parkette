@@ -10,23 +10,24 @@ import Meat from "@/assets/svgs/community/food/meat.svg";
 import Nut from "@/assets/svgs/community/food/nut.svg";
 import Sunflower from "@/assets/svgs/community/food/sunflower.svg";
 
+import RotateHint from "@/components/RotateHint";
+import { useIsShortLandscape } from "@/constants/responsive";
 import { AppColors, AppFonts, AppFontSizes } from "@/constants/theme";
 import React, { useRef, useState } from "react";
 import {
   Animated,
-  Dimensions,
   Image,
   ImageSourcePropType,
   Modal,
   PanResponder,
+  Platform,
   Text,
   TouchableOpacity,
+  useWindowDimensions,
   Vibration,
   View
 } from "react-native";
 import { SvgProps } from "react-native-svg";
-
-const { width, height } = Dimensions.get("window");
 
 // ─────────────────────────────────────────────
 // TYPES
@@ -101,6 +102,7 @@ function shuffle<T>(arr: T[]): T[] {
 interface FoodCardProps {
   food: FoodItem;
   used: boolean;
+  compactWidth?: number;   // set on a phone held sideways, so all 8 foods fit in one row
   onDragStart: (food: FoodItem) => void;
   onDragMove: (x: number, y: number) => void;
   onDragEnd: (x: number, y: number) => void;
@@ -109,6 +111,7 @@ interface FoodCardProps {
 const FoodCard: React.FC<FoodCardProps> = ({
   food,
   used,
+  compactWidth,
   onDragStart,
   onDragMove,
   onDragEnd,
@@ -160,17 +163,20 @@ React.useEffect(() => { usedRef.current = used; }, [used]);
     <Animated.View
       {...panResponder.panHandlers}
       style={{
+        // web: keep the browser's own swipes off the cards, otherwise dragging food
+        // to the right can count as "swipe back" and leave the game
+        ...(Platform.OS === "web" ? ({ touchAction: "none", userSelect: "none" } as object) : null),
         transform: [{ scale }],
         opacity,
-        width: 150,
-        height: 120,
+        width: compactWidth ?? 150,
+        height: compactWidth ? 78 : 120,
         borderRadius: 16,
         backgroundColor: AppColors.lilac,
         borderWidth: 3,
         borderColor: AppColors.blue,
         alignItems: "center",
         justifyContent: "center",
-        marginRight: 12,
+        marginRight: compactWidth ? 0 : 12,
         shadowColor: AppColors.blue,
         shadowOffset: { width: 3, height: 3 },
         shadowOpacity: 1,
@@ -178,11 +184,11 @@ React.useEffect(() => { usedRef.current = used; }, [used]);
         elevation: 4,
       }}
     >
-        {Svg ? <Svg width={40} height={40} /> : <Text style={{ fontSize: 42 }}>{food.emoji}</Text>  }
+        {Svg ? <Svg width={compactWidth ? 32 : 40} height={compactWidth ? 32 : 40} /> : <Text style={{ fontSize: 42 }}>{food.emoji}</Text>  }
       <Text
         style={{
           ...AppFonts.bodySmall,
-          fontSize: 28,
+          fontSize: compactWidth ? (compactWidth < 84 ? 13 : 16) : 28,
           color: AppColors.blue,
           marginTop: 2,
         }}
@@ -203,6 +209,7 @@ interface AnimalTargetProps {
   isCorrect: boolean;
   isWrong: boolean;
   fedCount: number;
+  compact?: boolean;
 }
 
 const AnimalTarget: React.FC<AnimalTargetProps> = ({
@@ -211,6 +218,7 @@ const AnimalTarget: React.FC<AnimalTargetProps> = ({
   isCorrect,
   isWrong,
   fedCount,
+  compact = false,
 }) => {
   const shake = useRef(new Animated.Value(0)).current;
   const bgColor = useRef(new Animated.Value(0)).current;
@@ -250,8 +258,8 @@ const AnimalTarget: React.FC<AnimalTargetProps> = ({
       <Animated.View
         style={{
           transform: [{ translateX: shake }],
-          width: 150,
-          height: 150,
+          width: compact ? 100 : 150,
+          height: compact ? 92 : 150,
           borderRadius: 18,
           backgroundColor: bg,
           borderWidth: 4,
@@ -270,8 +278,8 @@ const AnimalTarget: React.FC<AnimalTargetProps> = ({
         <Image
         source={animal.ImageComponent}
         style={{
-            width: 100,
-            height: 100,
+            width: compact ? 72 : 100,
+            height: compact ? 72 : 100,
             resizeMode: "contain",
         }}
         />        
@@ -301,8 +309,8 @@ const AnimalTarget: React.FC<AnimalTargetProps> = ({
         style={{
           ...AppFonts.bodySmall,
           color: AppColors.blue,
-          fontSize: AppFontSizes.body,
-          marginTop: 6,
+          fontSize: compact ? 22 : AppFontSizes.body,
+          marginTop: compact ? 4 : 6,
         }}
       >
         {animal.name}
@@ -479,6 +487,14 @@ interface FeedGameProps {
 }
 
 export default function FeedGame({ visible, onClose }: FeedGameProps) {
+  const compact = useIsShortLandscape();
+  const { width } = useWindowDimensions();
+  const foodGap = compact ? 8 : 16;
+  const foodPad = compact ? 16 : 20;
+  const foodWidth = compact
+    ? Math.min(96, (width - 2 * foodPad - foodGap * (ALL_FOODS.length - 1)) / ALL_FOODS.length)
+    : undefined;
+
   const [foods, setFoods] = useState<FoodItem[]>(shuffle(ALL_FOODS));
   const [usedFoods, setUsedFoods] = useState<Set<string>>(new Set());
   const [fedCounts, setFedCounts] = useState<Record<AnimalId, number>>({
@@ -575,9 +591,9 @@ const currentDrag = draggingRef.current;  // ← read from ref, not state
     if (target && currentDrag) {
       if (currentDrag.owner === target) {
         // correct!
-        const newUsed = new Set(usedFoods);
-        newUsed.add(currentDrag.id);
-        setUsedFoods(newUsed);
+        // build on the latest set: the cards keep the first render's handler, so reading
+        // usedFoods here would forget earlier foods and let them be fed (and counted) again
+        setUsedFoods((prev) => new Set(prev).add(currentDrag.id));
         setFedCounts((prev) => ({ ...prev, [target]: prev[target] + 1 }));
         correctRef.current += 1;
         setCorrect(correctRef.current); // still update UI
@@ -631,10 +647,10 @@ const currentDrag = draggingRef.current;  // ← read from ref, not state
         }}
           style={{
             width: '100%',
-            height: '80%',
+            height: compact ? '100%' : '80%',
             backgroundColor: AppColors.lilac,
-            borderTopLeftRadius: 28,
-            borderTopRightRadius: 28,
+            borderTopLeftRadius: compact ? 0 : 28,
+            borderTopRightRadius: compact ? 0 : 28,
             overflow: "hidden",
           }}
         >
@@ -646,10 +662,10 @@ const currentDrag = draggingRef.current;  // ← read from ref, not state
               alignItems: "center",
               justifyContent: "space-between",
               paddingHorizontal: 20,
-              paddingVertical: 14,
+              paddingVertical: compact ? 4 : 14,
             }}
           >
-            <Text style={{ ...AppFonts.title, color: AppColors.lilac, fontSize: 42, }}>
+            <Text style={{ ...AppFonts.title, color: AppColors.lilac, fontSize: compact ? 26 : 42, }}>
               Feed the Animals!
             </Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
@@ -667,7 +683,7 @@ const currentDrag = draggingRef.current;  // ← read from ref, not state
                   {correct} / {ALL_FOODS.length}
                 </Text>
               </View>
-              <TouchableOpacity onPress={onClose}>
+              <TouchableOpacity onPress={onClose} hitSlop={10} accessibilityLabel="Close">
                 <Text style={{ color: AppColors.lilac, fontSize: 22 }}>✕</Text>
               </TouchableOpacity>
             </View>
@@ -679,8 +695,8 @@ const currentDrag = draggingRef.current;  // ← read from ref, not state
               ...AppFonts.body,
               textAlign: "center",
               color: AppColors.blue,
-              fontSize: 24,
-              marginTop: 10,
+              fontSize: compact ? 18 : 24,
+              marginTop: compact ? 4 : 10,
               opacity: 0.7,
             }}
           >
@@ -693,8 +709,8 @@ const currentDrag = draggingRef.current;  // ← read from ref, not state
               flexDirection: "row",
               justifyContent: "space-evenly",
               paddingHorizontal: 16,
-              paddingTop: 18,
-              paddingBottom: 10,
+              paddingTop: compact ? 6 : 18,
+              paddingBottom: compact ? 6 : 10,
               zIndex: 5,
             }}
           >
@@ -718,6 +734,7 @@ const currentDrag = draggingRef.current;  // ← read from ref, not state
                   isCorrect={fedCounts[animal.id] > 0 && wrongAnimal !== animal.id}
                   isWrong={wrongAnimal === animal.id}
                   fedCount={fedCounts[animal.id]}
+                  compact={compact}
                 />
               </View>
             ))}
@@ -736,7 +753,7 @@ const currentDrag = draggingRef.current;  // ← read from ref, not state
           />
 
           {/* ── Food Tray ── */}
-          <Text
+          {!compact && <Text
             style={{
               ...AppFonts.body,
               textAlign: "center",
@@ -746,15 +763,16 @@ const currentDrag = draggingRef.current;  // ← read from ref, not state
             }}
           >
             ← Slide to see all food →
-          </Text>
+          </Text>}
 
           <View
             style={{ 
             flexDirection: 'row',
             flexWrap: 'wrap', 
-            gap: 16,
-            paddingHorizontal: 20,
-              paddingBottom: 24,
+            gap: foodGap,
+            paddingHorizontal: foodPad,
+              paddingTop: compact ? 6 : 0,
+              paddingBottom: compact ? 8 : 24,
               alignItems: "center", justifyContent: 'center'}}
           >
             {foods.map((food) => (
@@ -762,6 +780,7 @@ const currentDrag = draggingRef.current;  // ← read from ref, not state
                 key={food.id}
                 food={food}
                 used={usedFoods.has(food.id)}
+                compactWidth={foodWidth}
                 onDragStart={handleDragStart}
                 onDragMove={handleDragMove}
                 onDragEnd={handleDragEnd}
@@ -788,6 +807,12 @@ const currentDrag = draggingRef.current;  // ← read from ref, not state
           )}
         </View>
       </View>
+      {/* the game covers the page's own hint, so it needs one too */}
+      <RotateHint
+        message="This game needs a wider screen."
+        backLabel="Back to Community"
+        backTo="/protected/Community"
+      />
     </Modal>
   );
 }

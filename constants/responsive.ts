@@ -8,6 +8,14 @@ export const MOBILE_BREAKPOINT = 700;
 export const phoneScaledWidth = (width: number, factor: number) =>
   width < MOBILE_BREAKPOINT ? width * factor : width;
 
+// A phone held sideways: wide but very short. Laptops and tablets are taller than this.
+export const isShortLandscape = (width: number, height: number) => width > height && height < 600;
+
+export function useIsShortLandscape() {
+  const { width, height } = useWindowDimensions();
+  return isShortLandscape(width, height);
+}
+
 export function useIsMobile() {
   const { width } = useWindowDimensions();
   return width < MOBILE_BREAKPOINT;
