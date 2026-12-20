@@ -86,11 +86,11 @@ export default function RegisterChild() {
 
   const handleRegisterChild = async () => {
     if (!childName || !childUsername || !childPassword) {
-      Alert.alert('Error', 'Please fill in all fields');
+      notify('Error', 'Please fill in all fields');
       return;
     }
     if (!parentId) {
-      Alert.alert('Error', 'Parent information not found. Please sign up first.');
+      notify('Error', 'Parent information not found. Please sign up first.');
       return;
     }
 
@@ -110,18 +110,16 @@ export default function RegisterChild() {
       const raw = await response.text(); // 👈 read as text first
       const data = JSON.parse(raw);
       if (response.ok) {
-        Alert.alert('Success', "Child registered successfully! They can now log in.");
+        notify('Success', "Child registered successfully! They can now log in.");
         router.replace('/protected/parent-dashboard');
       } else {
         console.log('field:', data.field); // 👈 add this
       // Handle specific field errors
       if (data.field === 'username') {
         notify('Username Unavailable', data.message);
-        Alert.alert('Username Unavailable', data.message);
         // Optionally focus the username input
       } else if (data.field === 'parentId') {
         notify('Session Expired', 'Please log in again.');
-        Alert.alert('Session Expired', 'Please log in again.');
         router.replace('/auth/login');
       } else {
         notify('Error', data.message || 'Registration failed');
@@ -129,7 +127,7 @@ export default function RegisterChild() {
     }
     } catch (error) {
         console.log('Caught error:', error); // 👈 and this
-      Alert.alert('Error', 'Network error. Please try again.');
+      notify('Error', 'Network error. Please try again.');
     } finally {
       setLoading(false);
     }

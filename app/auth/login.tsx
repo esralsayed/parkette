@@ -1,12 +1,14 @@
+import FormMessage, { FormMessageValue } from '@/components/FormMessage';
 import { useIsMobile } from '@/constants/responsive';
 import { AppColors, AppFonts, AppFontSizes, Spacing } from '@/constants/theme';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Alert, Animated,
+  Animated,
   Dimensions,
   Easing, Image,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -28,6 +30,7 @@ export default function Login() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState<FormMessageValue>(null);
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const scrollAnim = useRef(new Animated.Value(0)).current;
 
@@ -50,13 +53,15 @@ export default function Login() {
     setUsername('');
     setPassword('');
     setFocusedField(null);
+    setMessage(null);
   };
 
   const handleLogin = async () => {
     if (!username || !password) {
-      Alert.alert('Error', 'Please fill in all fields');
+      setMessage({ text: 'Please type your username and password.' });
       return;
     }
+    setMessage(null);
     setLoading(true);
     try {
       const response = await fetch(`${API_URL}/login`, {
@@ -78,10 +83,14 @@ export default function Login() {
           router.replace('/protected/dashboard');
         }
       } else {
-        Alert.alert('Error', data.message || 'Login failed');
+        setMessage({
+          text: response.status === 400
+            ? `Wrong username or password. Are you on the right tab? This one is for ${isChild ? 'children' : 'parents'}.`
+            : 'Something went wrong. Please try again.',
+        });
       }
     } catch (error) {
-      Alert.alert('Error', 'Network error. Please try again.');
+      setMessage({ text: "Can't connect. Check your internet and try again." });
     } finally {
       setLoading(false);
     }
@@ -114,6 +123,7 @@ export default function Login() {
       />
     </Animated.View>
       <View style={styles.overlay} />  {/* semi-transparent dark/lilac layer */}
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
       <View style={styles.cont}>
       {/* Header */}
       <View style={styles.headerContainer}>
@@ -157,7 +167,7 @@ export default function Login() {
             placeholder="Username"
             placeholderTextColor={AppColors.lilac}
             value={username}
-            onChangeText={setUsername}
+            onChangeText={(v) => { setUsername(v); setMessage(null); }}
             autoCapitalize="none"
             onFocus={() => setFocusedField('username')}
             onBlur={() => setFocusedField(null)}
@@ -172,12 +182,14 @@ export default function Login() {
             placeholder="Password"
             placeholderTextColor={AppColors.lilac}
             value={password}
-            onChangeText={setPassword}
+            onChangeText={(v) => { setPassword(v); setMessage(null); }}
             secureTextEntry
             onFocus={() => setFocusedField('password')}
             onBlur={() => setFocusedField(null)}
           />
         </View>
+
+        <FormMessage message={message} />
 
         <PrimaryButton
           title="LOGIN"
@@ -217,6 +229,7 @@ export default function Login() {
         </View>
       </View>
       </View>
+      </ScrollView>
     </View>
   );
 }
@@ -226,6 +239,11 @@ const styles = StyleSheet.create({
     flex: 1,
     overflow: 'hidden',   // the scrolling background is 200% wide
     backgroundColor: AppColors.lilac,
+  },
+  // centres the page, and scrolls when it is taller than the screen (sideways phones)
+  scroll: { flex: 1, alignSelf: 'stretch' },
+  scrollContent: {
+    flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: Spacing.lg,

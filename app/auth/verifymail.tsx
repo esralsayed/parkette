@@ -1,10 +1,11 @@
+import FormMessage, { FormMessageValue } from '@/components/FormMessage';
 import { AppColors, AppFonts, AppFontSizes, Spacing } from '@/constants/theme';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Alert,
   Image,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -19,6 +20,7 @@ export default function VerifyEmail() {
   const router = useRouter();
   const [code, setCode] = useState(['', '', '', '', '', '']);
   const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState<FormMessageValue>(null);
   const [resendCooldown, setResendCooldown] = useState(60);
   const [userEmail, setUserEmail] = useState('');
   const [userId, setUserId] = useState('');
@@ -46,23 +48,30 @@ export default function VerifyEmail() {
     return () => clearTimeout(timer);
   }, [resendCooldown]);
 
+  // Returns whether the code was really sent
   const sendOTP = async (id: string) => {
     try {
-      await fetch(`${API_URL}/send-otp`, {
+      const res = await fetch(`${API_URL}/send-otp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ userId: id }),
       });
+      if (res.ok) return true;
     } catch {
-      Alert.alert('Error', 'Could not send verification email.');
+      // same message as a refused request, below
     }
+    setMessage({ text: 'We could not send the code. Please try again.' });
+    setResendCooldown(0);   // let them retry straight away
+    return false;
   };
 
   const handleResend = async () => {
     if (resendCooldown > 0) return;
+    setMessage(null);
     setResendCooldown(60);
-    await sendOTP(userId);
-    Alert.alert('Sent!', 'A new code has been sent to your email.');
+    if (await sendOTP(userId)) {
+      setMessage({ text: 'Sent! Check your email for a new code.', ok: true });
+    }
   };
 
   // Handle each digit input
@@ -73,6 +82,7 @@ export default function VerifyEmail() {
     const updated = [...code];
     updated[index] = val;
     setCode(updated);
+    setMessage(null);
 
     // Auto-advance to next box
     if (val && index < 5) {
@@ -90,10 +100,11 @@ export default function VerifyEmail() {
   const handleVerify = async () => {
     const fullCode = code.join('');
     if (fullCode.length < 6) {
-      Alert.alert('Error', 'Please enter the full 6-digit code');
+      setMessage({ text: 'Please enter the full 6-digit code.' });
       return;
     }
 
+    setMessage(null);
     setLoading(true);
     try {
       const response = await fetch(`${API_URL}/verify-otp`, {
@@ -108,13 +119,13 @@ export default function VerifyEmail() {
         await AsyncStorage.removeItem('pendingUserEmail');
         router.push('/protected/register-child');
       } else {
-        Alert.alert('Error', data.message || 'Invalid code');
+        setMessage({ text: data.message || 'Invalid code' });
         // Clear boxes on failure
         setCode(['', '', '', '', '', '']);
         inputs.current[0]?.focus();
       }
     } catch {
-      Alert.alert('Error', 'Network error. Please try again.');
+      setMessage({ text: "Can't connect. Check your internet and try again." });
     } finally {
       setLoading(false);
     }
@@ -122,6 +133,7 @@ export default function VerifyEmail() {
 
   return (
     <View style={styles.container}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
       <View style={styles.headerContainer}>
         <Image
           source={require('../../assets/images/chapters/Cat.png')}
@@ -165,6 +177,8 @@ export default function VerifyEmail() {
           ))}
         </View>
 
+        <FormMessage message={message} />
+
         <PrimaryButton
           title="VERIFY"
           onPress={handleVerify}
@@ -189,6 +203,7 @@ export default function VerifyEmail() {
           <Text style={styles.wrongEmail}>Wrong email? Go back</Text>
         </TouchableOpacity>
       </View>
+      </ScrollView>
     </View>
   );
 }
@@ -197,6 +212,11 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: AppColors.lilac,
+  },
+  // centres the page, and scrolls when it is taller than the screen (sideways phones)
+  scroll: { flex: 1, alignSelf: 'stretch' },
+  scrollContent: {
+    flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: Spacing.lg,

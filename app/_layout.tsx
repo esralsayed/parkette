@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DefaultTheme, ThemeProvider } from '@react-navigation/native';
+import SessionInvite from '@/components/SessionInvite';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -8,7 +9,6 @@ import 'react-native-reanimated';
 
 import { useSessionStore as useCommunity } from './community/hooks/sessionStore';
 import { useSessionStore } from './community/services/userSession';
-import { useSessionInvite } from './community/services/useSessionInvites';
 import { getSocket, useSocket } from './community/services/useSocket';
 
 export default function RootLayout() {
@@ -20,7 +20,6 @@ export default function RootLayout() {
   const session = useCommunity((s) => s.session);
 
   const { isRegistered } = useSocket(user?.id ?? null);
-  useSessionInvite(user?.id ?? null);
 
   const [fontsLoaded] = useFonts({
     'Game Paused DEMO': require('../assets/fonts/Game Paused DEMO.ttf'),
@@ -125,6 +124,7 @@ if (!fontsLoaded || !isReady || (user?.id && !isRegistered)) return null;
         <Stack.Screen name="(protected)" />
         <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
       </Stack>
+      <SessionInvite userId={user?.id ?? null} />
       <StatusBar style="auto" />
     </ThemeProvider>
   );

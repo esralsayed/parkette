@@ -50,7 +50,7 @@ export default function Signup() {
 
   const handleSignup = async () => {
     if (!name || !username || !email || !password) {
-      Alert.alert('Error', 'Please fill in all fields');
+      notify('Error', 'Please fill in all fields');
       return;
     }
     setLoading(true);
@@ -67,11 +67,10 @@ export default function Signup() {
         // Go to email verification screen, not directly to register-child
         router.push('/auth/verifymail');
       } else {
-        notify("Error", data.message); 
-        Alert.alert('Error', data.message || 'Signup failed');
+        notify('Error', data.message || 'Signup failed');
       }
     } catch (error) {
-      Alert.alert('Error', 'Network error. Please try again.');
+      notify('Error', 'Network error. Please try again.');
     } finally {
       setLoading(false);
     }
