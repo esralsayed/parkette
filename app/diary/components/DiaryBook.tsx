@@ -1,6 +1,7 @@
 import Spiral from "@/assets/svgs/diary/Zig Zig.svg";
 import { AppColors, AppFonts } from '@/constants/theme';
 import React, { useState } from 'react';
+import { MOBILE_BREAKPOINT, phoneScaledWidth } from '@/constants/responsive';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
 import { DiaryCustomLetter } from "../repository/Diary";
@@ -23,9 +24,14 @@ isStickerMode?: boolean;
 onStickerRemove?: (index: number) => void;
 }
 
+// The cover is sized from the screen width (28% wide). On phones that made it ~110px,
+// so there we size it as if the screen were 2.4x wider (about 2/3 of the phone).
+export const COVER_PHONE_FACTOR = 2.4;
+const coverBaseWidth = (screenWidth: number) => phoneScaledWidth(screenWidth, COVER_PHONE_FACTOR);
+
 // ─── Pixel frog sticker ───────────────────────────────────────────────────────
-const PixelFrog = () => (
-  <Svg width={28} height={28} viewBox="0 0 14 14">
+const PixelFrog = ({ size = 56 }: { size?: number }) => (
+  <Svg width={size} height={size} viewBox="0 0 14 14">
     {/* eyes */}
     <Rect x="1" y="1" width="3" height="3" rx="1" fill="#5a9e3a" />
     <Rect x="10" y="1" width="3" height="3" rx="1" fill="#5a9e3a" />
@@ -44,8 +50,8 @@ const PixelFrog = () => (
 );
 
 // ─── Pixel cherry sticker ─────────────────────────────────────────────────────
-const PixelCherry = () => (
-  <Svg width={24} height={24} viewBox="0 0 12 12">
+const PixelCherry = ({ size = 50 }: { size?: number }) => (
+  <Svg width={size} height={size} viewBox="0 0 12 12">
     <Rect x="5" y="1" width="1" height="4" fill="#3d7a25" />
     <Rect x="6" y="2" width="3" height="1" fill="#3d7a25" />
     <Rect x="8" y="2" width="1" height="3" fill="#3d7a25" />
@@ -57,8 +63,8 @@ const PixelCherry = () => (
 );
 
 // ─── Pixel star ───────────────────────────────────────────────────────────────
-const PixelStar = ({ color = '#fff' }: { color?: string }) => (
-  <Svg width={20} height={20} viewBox="0 0 10 10">
+const PixelStar = ({ color = '#fff', size = 36 }: { color?: string; size?: number }) => (
+  <Svg width={size} height={size} viewBox="0 0 10 10">
     <Rect x="4" y="0" width="2" height="2" fill={color} />
     <Rect x="4" y="8" width="2" height="2" fill={color} />
     <Rect x="0" y="4" width="2" height="2" fill={color} />
@@ -70,8 +76,8 @@ const PixelStar = ({ color = '#fff' }: { color?: string }) => (
 );
 
 // ─── Pixel dot ornament ───────────────────────────────────────────────────────
-const PixelDot = ({ color = '#fff' }: { color?: string }) => (
-  <Svg width={10} height={10} viewBox="0 0 4 4">
+const PixelDot = ({ color = '#fff', size = 16 }: { color?: string; size?: number }) => (
+  <Svg width={size} height={size} viewBox="0 0 4 4">
     <Rect x="1" y="0" width="2" height="4" fill={color} />
     <Rect x="0" y="1" width="4" height="2" fill={color} />
   </Svg>
@@ -94,7 +100,8 @@ const PixelTitle = ({
   isTextMode?: boolean;
   letters?: DiaryCustomLetter[];
 }) => {
-  const { width: screenWidth, height:screenHeight } = useWindowDimensions();
+  const { width: rawWidth } = useWindowDimensions();
+  const screenWidth = coverBaseWidth(rawWidth);
   const rotations =       [-4,  3, -2,  5, -3,  2, -5,  4, -1,  3];
   const verticalOffsets = [  4, -6,  6, -4,  1, -1,  4, -7,  2, -7];
   const baseFontSize = screenWidth * 0.05;
@@ -111,7 +118,13 @@ const PixelTitle = ({
         ? baseFontSize * (7 / text.length) 
         : baseFontSize;
 
-        const fontSize = letterData?.style.fontSize ?? defaultFontSize;
+        // Saved sizes are fixed numbers (often picked on a computer), so on phones
+        // shrink them if the word would run off the cover; never below the default size.
+        const fitSize = Math.max(defaultFontSize, (screenWidth * 0.28 * 0.85) / (text.length * 0.8));
+        const savedSize = letterData?.style.fontSize;
+        const fontSize = savedSize == null
+          ? defaultFontSize
+          : rawWidth < MOBILE_BREAKPOINT ? Math.min(savedSize, fitSize) : savedSize;
         const fontFamily = letterData?.style.fontFamily ?? AppFonts.title?.fontFamily;
         const letterColor = letterData?.style.color ?? color;
 
@@ -162,7 +175,8 @@ export function DiaryBook({
   isStickerMode,
   onStickerRemove
 }: DiaryBookProps) {
-  const { width: screenWidth, height:screenHeight } = useWindowDimensions();
+  const { width: rawWidth, height:screenHeight } = useWindowDimensions();
+  const screenWidth = coverBaseWidth(rawWidth);
   const BOOK_WIDTH = screenWidth * 0.28;
   const BOOK_HEIGHT = screenWidth * 0.26;
   const SPINE_WIDTH = screenWidth * 0.1;
@@ -243,13 +257,14 @@ if (!screenHeight || !screenWidth) return null;
     </View>
   );
 })}
-          <View style={[styles.sticker, { top: 8, left: 8 }]}><PixelFrog /></View>
-          <View style={[styles.sticker, { top: 6, right: 6 }]}><PixelCherry /></View>
-          <View style={[styles.sticker, { bottom: 18, left: SPINE_WIDTH + 8 }]}>
-            <PixelStar color={textColor} />
+          {/* cover stickers grow and shrink with the book (56px frog on a 1440px screen) */}
+          <View style={[styles.sticker, { top: BOOK_WIDTH * 0.035, left: BOOK_WIDTH * 0.035 }]}><PixelFrog size={BOOK_WIDTH * 0.14} /></View>
+          <View style={[styles.sticker, { top: BOOK_WIDTH * 0.03, right: BOOK_WIDTH * 0.03 }]}><PixelCherry size={BOOK_WIDTH * 0.125} /></View>
+          <View style={[styles.sticker, { bottom: BOOK_WIDTH * 0.045, left: SPINE_WIDTH + BOOK_WIDTH * 0.025 }]}>
+            <PixelStar color={textColor} size={BOOK_WIDTH * 0.09} />
           </View>
-          <View style={[styles.sticker, { bottom: 24, left: SPINE_WIDTH + 34, opacity: 0.6 }]}>
-            <PixelDot color={textColor} />
+          <View style={[styles.sticker, { bottom: BOOK_WIDTH * 0.07, left: SPINE_WIDTH + BOOK_WIDTH * 0.13, opacity: 0.6 }]}>
+            <PixelDot color={textColor} size={BOOK_WIDTH * 0.04} />
           </View>
 
           <View style={styles.titleBlock}>

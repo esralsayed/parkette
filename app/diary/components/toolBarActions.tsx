@@ -2,6 +2,7 @@ import Circle1 from '@/assets/svgs/diary/circle1.svg';
 import Circle2 from '@/assets/svgs/diary/circle2.svg';
 import { AppColors, AppFonts } from "@/constants/theme";
 import React, { useState } from "react";
+import { phoneScaledWidth } from '@/constants/responsive';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 
 
@@ -11,7 +12,8 @@ interface WindowProps {
 }
 
 export function ColoredWindow({ onClose, onColorPicked }: WindowProps) {
-  const { width: screenWidth, height:screenHeight } = useWindowDimensions();
+  const { width: rawWidth, height:screenHeight } = useWindowDimensions();
+  const screenWidth = phoneScaledWidth(rawWidth, 2); // bigger on phones
   const [selectedColor, setSelectedColor] = useState<'lilac' | 'blue' | null>(null);
   if (!screenHeight || !screenWidth) return null; 
 
@@ -19,6 +21,10 @@ export function ColoredWindow({ onClose, onColorPicked }: WindowProps) {
     setSelectedColor(color);
     onColorPicked?.(color);
   };
+
+  // The circle pictures are 128px; shrink them when the window is narrower (phones, small laptops)
+  const circle = Math.min(128, screenWidth * 0.09);
+  const shadow = { position: 'absolute' as const, top: circle * 0.04, left: circle * 0.05 };
 
   return (
     <View style={[styles.window , {width: screenWidth * 0.25}]}>
@@ -31,9 +37,9 @@ export function ColoredWindow({ onClose, onColorPicked }: WindowProps) {
       <View style={[styles.lowerWindow , {paddingVertical: screenWidth * 0.025,paddingHorizontal: screenWidth * 0.01,}]}>
         <View style={styles.leftWindow}>
           <TouchableOpacity onPress={() => pickColor('lilac')}>
-            <View style={[styles.circleStack , {  width: screenWidth * 0.08,height: screenWidth * 0.08,}]}>
-                <Circle2 style={{ position: 'absolute', top: 5, left: 6 }} />  {/* shadow */}
-                <Circle1 style={{zIndex:10}} />  {/* front */}
+            <View style={styles.circleStack}>
+                <Circle2 width={circle} height={circle} style={shadow} />  {/* shadow */}
+                <Circle1 width={circle} height={circle} style={{zIndex:10}} />  {/* front */}
             </View>
         </TouchableOpacity>
         </View>
@@ -41,8 +47,8 @@ export function ColoredWindow({ onClose, onColorPicked }: WindowProps) {
         <View style={styles.rightWindow}>
           <TouchableOpacity onPress={() => pickColor('blue')}>
             <View style={styles.circleStack}>
-                <Circle1 style={{position: 'absolute', top: 5, left: 6}} />
-                <Circle2 style={{zIndex:10}}/>
+                <Circle1 width={circle} height={circle} style={shadow} />
+                <Circle2 width={circle} height={circle} style={{zIndex:10}}/>
             </View>
           </TouchableOpacity>
         </View>
@@ -108,6 +114,7 @@ const styles = StyleSheet.create({
   },
   divider:{
     width: 2,
+    alignSelf: 'stretch',   // full height line between the two colours, like Figma
     backgroundColor: AppColors.blue
   }
 });
@@ -153,7 +160,8 @@ export function TextWindow({
   onAlignment,
   onColor,
 }: TextWindowProps) {
-  const { width: screenWidth, height:screenHeight } = useWindowDimensions();
+  const { width: rawWidth, height:screenHeight } = useWindowDimensions();
+  const screenWidth = phoneScaledWidth(rawWidth, 2); // bigger on phones
   if (!screenHeight || !screenWidth) return null; 
 
   return (
@@ -407,7 +415,8 @@ export function StickersWindow({
   for (let i = 0; i < visibleStickers.length; i += 3) {
     rows.push(visibleStickers.slice(i, i + 3));
   }
-  const { width: screenWidth, height:screenHeight } = useWindowDimensions();
+  const { width: rawWidth, height:screenHeight } = useWindowDimensions();
+  const screenWidth = phoneScaledWidth(rawWidth, 2); // bigger on phones
   if (!screenHeight || !screenWidth) return null; 
 
   const cellSize = screenWidth * 0.07; // fits 3 per row inside 0.27 width

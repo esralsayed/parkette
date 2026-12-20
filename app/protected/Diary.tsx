@@ -1,4 +1,6 @@
 "use client";
+import { phoneScaledWidth } from '@/constants/responsive';
+import { COVER_PHONE_FACTOR, DiaryBook } from '../diary/components/DiaryBook';
 
 import type { Diary } from "@/app/diary/repository/Diary";
 import { AppColors, AppFonts } from "@/constants/theme";
@@ -6,7 +8,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import NavBar from "../components/navbar";
-import { DiaryBook } from "../diary/components/DiaryBook";
 import { ExpandableActionBar } from "../diary/components/Diarytoolbar";
 import { DiarySpread } from "../diary/components/OpenDiary";
 import { ColoredWindow, StickersWindow, TextWindow } from "../diary/components/toolBarActions";
@@ -109,7 +110,8 @@ useEffect(() => {
       letter: char,
       style: {
         fontFamily: 'Game Paused DEMO',
-        fontSize: screenWidth * 0.055,
+        // same base as the cover itself, which is drawn larger on phones (see DiaryBook)
+        fontSize: phoneScaledWidth(screenWidth, COVER_PHONE_FACTOR) * 0.055,
         alignment: 'center',
         color: defaultColor ?? '#003E8F',
       },
@@ -198,7 +200,8 @@ useEffect(() => {
 )}
       <View style={styles.main}>
         {!openDiary && (
-        <View>
+        // centred, so on phones (where the toolbar is wider) the cover's rings stay on screen
+        <View style={{ alignItems: 'center' }}>
         <DiaryBook
         ownerName={ownerName}
         onPress={handleDiaryClick}
