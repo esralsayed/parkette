@@ -1,6 +1,7 @@
 import MissedSvg from '@/assets/svgs/main/Decorative Stars.svg';
 import LockSvg from '@/assets/svgs/game/Lock.svg';
 import HeartSvg from '@/assets/svgs/main/heart.svg';
+import PixelIcon, { PixelIconName } from '@/components/PixelIcon';
 import { useIsMobile } from '@/constants/responsive';
 import { AppColors, AppFonts, AppFontSizes, ButtonStyles, CardStyles, Spacing } from '@/constants/theme';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -640,10 +641,10 @@ const CoachTipCard = ({ recommendation, userId }: {
   const isMobile = useIsMobile();
 
   const copy = {
-    retry:     { label: 'Keep practising',  subtext: 'Your coach wants you to try this again',        emoji: '💪' },
-    next:      { label: 'Next practice',    subtext: 'Your coach picked this one for you today',      emoji: '⭐' },
-    challenge: { label: 'Ready to level up?', subtext: 'Your coach thinks you\'re ready for this',   emoji: '🚀' },
-    complete:  { label: '',                 subtext: '',                                              emoji: '' },
+    retry:     { label: 'Keep practising',  subtext: 'Your coach wants you to try this again',        icon: 'retry' as PixelIconName },
+    next:      { label: 'Next practice',    subtext: 'Your coach picked this one for you today',      icon: 'star' as PixelIconName },
+    challenge: { label: 'Ready to level up?', subtext: 'Your coach thinks you\'re ready for this',   icon: 'up' as PixelIconName },
+    complete:  { label: '',                 subtext: '',                                              icon: 'star' as PixelIconName },
   }[recommendation.type.toLowerCase()];
 
   return (
@@ -655,7 +656,7 @@ const CoachTipCard = ({ recommendation, userId }: {
       {/* coach identity */}
       <View style={coachStyles.header}>
         <View style={coachStyles.avatarWrap}>
-          <Text style={{ fontSize: 20 }}>🐱</Text>
+          <Image source={require('@/assets/images/Cat winking.png')} style={coachStyles.avatarCat} />
         </View>
         <Text style={[coachStyles.headerText, isMobile && m.coachBig]}>Coach Cat says...</Text>
       </View>
@@ -664,9 +665,12 @@ const CoachTipCard = ({ recommendation, userId }: {
       <View style={coachStyles.body}>
         <View style={coachStyles.textBlock}>
           <Text style={coachStyles.subtext}>{copy.subtext}</Text>
-          <Text style={[coachStyles.levelTitle, isMobile && m.coachBig]}>
-            {copy.emoji}  {recommendation.level?.title ?? `Level ${recommendation.level?.order}`}
-          </Text>
+          <View style={coachStyles.titleRow}>
+            <PixelIcon name={copy.icon} size={isMobile ? 22 : 33} />
+            <Text style={[coachStyles.levelTitle, isMobile && m.coachBig]}>
+              {recommendation.level?.title ?? `Level ${recommendation.level?.order}`}
+            </Text>
+          </View>
           {/* reason comes from your backend — one sentence, show it directly */}
           <Text style={coachStyles.reason}>{recommendation.reason}</Text>
         </View>
@@ -683,7 +687,6 @@ const coachStyles = StyleSheet.create({
   card: {
     width: '80%',
     maxWidth: 1000,
-    height: 300,
     alignSelf: 'center',
     marginHorizontal: Spacing.xl,
     marginTop: Spacing.lg,
@@ -711,8 +714,15 @@ const coachStyles = StyleSheet.create({
     height: 32,
     borderRadius: 16,
     backgroundColor: AppColors.lilac,
-    alignItems: 'center',
-    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  // the whole cat is in the picture; the circle shows its head
+  avatarCat: {
+    position: 'absolute',
+    left: 3,
+    top: 6,
+    width: 36,
+    height: 38,
   },
   headerText: {
     ...AppFonts.subhead,
@@ -722,6 +732,7 @@ const coachStyles = StyleSheet.create({
   body: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: Spacing.md,
     padding: Spacing.md,
   },
   textBlock: {
@@ -734,10 +745,16 @@ const coachStyles = StyleSheet.create({
     fontSize: AppFontSizes.bodySmall,
     opacity: 0.65,
   },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
   levelTitle: {
     ...AppFonts.subhead,
     color: AppColors.blue,
     fontSize: AppFontSizes.body,
+    flexShrink: 1,
   },
   reason: {
     ...AppFonts.bodySmall,
