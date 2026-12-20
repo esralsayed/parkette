@@ -1,3 +1,4 @@
+import { copyText } from '@/constants/copyText';
 import { AppColors, AppFonts, AppFontSizes, Spacing } from '@/constants/theme';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
@@ -26,7 +27,7 @@ export default function CommunityFriends() {
   const { friends, loading, handleAddFriend, startSession, handleApprove, handleDeny, requests, handleRemoveFriend } = useCommunity();
   const [showCode, setShowCode] = useState(false);
   const [myCode, setMyCode] = useState('');
-  const [copied, setCopied] = useState(false);
+  const [copyLabel, setCopyLabel] = useState('Copy');
   const [activeTab, setActiveTab] = useState<'friends' | 'requests'>('friends');
 
   const [searchCode, setSearchCode] = useState('');
@@ -46,8 +47,9 @@ export default function CommunityFriends() {
   };
 
   const handleCopy = async () => {
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    if (!myCode) return;
+    setCopyLabel((await copyText(myCode)) ? 'Copied!' : "Can't copy");
+    setTimeout(() => setCopyLabel('Copy'), 2000);
   };
 
   const handleSearch = async () => {
@@ -133,7 +135,7 @@ export default function CommunityFriends() {
                         {myCode || '------'}
                       </Text>
                       <TouchableOpacity style={styles.btn} onPress={handleCopy}>
-                        <Text style={styles.btnText}>{copied ? 'Copied!' : 'Copy'}</Text>
+                        <Text style={styles.btnText}>{copyLabel}</Text>
                       </TouchableOpacity>
                     </View>
                     <TouchableOpacity style={styles.shareBtn} onPress={handleShare}>
