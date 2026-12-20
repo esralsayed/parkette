@@ -193,7 +193,7 @@ export default function CommunityFriends() {
                           style={[styles.btn, styles.btnJoin]}
                           onPress={() => startSession([friend._id])}
                         >
-                          <Text style={styles.btnJoinText}>Create</Text>
+                          <Text style={styles.btnJoinText}>Play together</Text>
                         </TouchableOpacity>
 
                         {hasActiveSession && isParticipant && (
@@ -244,8 +244,9 @@ export default function CommunityFriends() {
 
           </View>
         </View>
+        {/* inside the scroll so it sits under the list instead of covering it on phones */}
+        <Footer />
       </ScrollView>
-      <Footer />
     </View>
   );
 }
@@ -257,6 +258,7 @@ const styles = StyleSheet.create({
   // ── Page wrapper
   main: {
     width: '100%',
+    flexGrow: 1,          // pushes the footer to the bottom on tall screens
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.lg,
   },
@@ -383,6 +385,7 @@ const styles = StyleSheet.create({
 
   row: {
     flexDirection: 'row',
+    flexWrap: 'wrap',      // on narrow screens the buttons drop under the name
     alignItems: 'center',
     gap: 10,
     padding: 10,
@@ -402,7 +405,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarText: { ...AppFonts.body, fontSize: AppFontSizes.body, color: AppColors.blue, fontWeight: '500' },
-  info: { flex: 1 },
+  info: { flex: 1, minWidth: 150 },
   name: { ...AppFonts.body, fontSize: AppFontSizes.body, color: AppColors.blue },
   level: { ...AppFonts.bodySmall,fontSize: AppFontSizes.bodySmall, color: AppColors.blue, opacity: 0.6, marginTop: 2 },
   empty: { ...AppFonts.bodySmall,padding: 16, textAlign: 'center', color: AppColors.blue, opacity: 0.5, fontSize: AppFontSizes.bodySmall },

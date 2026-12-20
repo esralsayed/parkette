@@ -5,7 +5,8 @@ import { AppColors, AppFonts, AppFontSizes, Spacing } from "@/constants/theme";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
-import { Animated, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Animated, Image, ScrollView, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
+import { MOBILE_BREAKPOINT } from "@/constants/responsive";
 import ViewShot from 'react-native-view-shot';
 import Footer from "../../components/Footer";
 import NavBar from "../../components/navbar";
@@ -129,6 +130,12 @@ export default function CommunityLanding() {
   const [unlockedItems, setUnlockedItems] = useState<{ type: string; itemId: string }[]>([]);
 
   const avatarRef = useRef<ViewShot>(null);
+  const { width: screenW } = useWindowDimensions();
+  const isMobile = screenW < MOBILE_BREAKPOINT;
+  // phones: shrink the character so it fits next to the hair / skin buttons
+  const avatarScale = isMobile ? Math.min(1, (screenW - 2 * Spacing.md - 110) / RENDERED_W) : 1;
+  const avW = RENDERED_W * avatarScale;
+  const avH = RENDERED_H * avatarScale;
 
   useEffect(() => {
     AsyncStorage.getItem('user').then((userStr) => {
@@ -166,32 +173,33 @@ const hairSkinMap = HAIR_SKIN_MAP as Record<string, Record<string, Record<string
   return (
     <ScrollView style={styles.container}>
       <NavBar />
-      <View style={styles.main}>
+      <View style={[styles.main, isMobile && { paddingHorizontal: Spacing.md, paddingVertical: Spacing.lg }]}>
         <View style={styles.cont}>
-            <View style={[{ marginBottom:20, flexDirection: 'row', gap: 40}]}>
-                <Text style={[{...AppFonts.title, color:AppColors.blue, fontSize:48}]}>Character Customization</Text>
+            <View style={[{ marginBottom:20, flexDirection: 'row', gap: 40}, isMobile && { flexWrap: 'wrap', gap: 12 }]}>
+                <Text style={[{...AppFonts.title, color:AppColors.blue, fontSize: isMobile ? 32 : 48}]}>Character Customization</Text>
                 <GenderToggle selected={selectedGender} onToggle={toggleGender} />
             </View>
-            <View style={[{flexDirection:'row', alignContent: 'center', justifyContent:'space-between'}]}>
+            <View style={[{flexDirection:'row', alignContent: 'center', justifyContent:'space-between'}, isMobile && { flexWrap: 'wrap', rowGap: Spacing.lg }]}>
                 <View>
                    <Buttons actions={ACTION_OPTIONS} />
                 </View>
-                <View style={{ width: RENDERED_W, height: RENDERED_H, position: 'relative' }}>
+                <View style={{ width: avW, height: avH, position: 'relative' }}>
                   {selectedHair && hairSkinMap[selectedGender][selectedHair] ? (
                   <Image
                     source={hairSkinMap[selectedGender][selectedHair][selectedSkin ?? 'skin1']}
-                    style={{ position: 'absolute', top: 0, left: 0, width: RENDERED_W, height: RENDERED_H }}
+                    style={{ position: 'absolute', top: 0, left: 0, width: avW, height: avH }}
                     resizeMode="contain"
                   />
                 ) : (
                   <Image
                     source={BALD_MAP[selectedGender][selectedSkin ?? 'skin1']}
-                    style={{ position: 'absolute', top: 0, left: 0, width: RENDERED_W, height: RENDERED_H }}
+                    style={{ position: 'absolute', top: 0, left: 0, width: avW, height: avH }}
                     resizeMode="contain"
                   />
                   )}
                 </View>
-                <View style={[{flexDirection:"column"}]}>
+                {/* the hair / skin picker; on phones it gets its own row under the character */}
+                <View style={[{flexDirection:"column"}, isMobile && { flexBasis: '100%', alignItems: 'center' }]}>
                     <View>
                         {activeWindow && (
                         <Window
@@ -210,8 +218,8 @@ const hairSkinMap = HAIR_SKIN_MAP as Record<string, Record<string, Record<string
                     <View></View>
                 </View>
             </View>
-            <View style={[{flexDirection: 'row', justifyContent:'space-between' , marginTop: 50}]}>
-                <Text style={styles.pinText}>Name: {name}</Text>
+            <View style={[{flexDirection: 'row', justifyContent:'space-between' , marginTop: 50}, isMobile && { flexWrap: 'wrap', alignItems: 'center', gap: Spacing.md, marginTop: Spacing.xl }]}>
+                <Text style={[styles.pinText, isMobile && { flexBasis: '100%' }]}>Name: {name}</Text>
                 <TouchableOpacity style={styles.pin} 
                 onPress={() => router.push('/protected/Community')}>
                     <Text style={styles.pinText}>Back to menu</Text>
@@ -219,7 +227,8 @@ const hairSkinMap = HAIR_SKIN_MAP as Record<string, Record<string, Record<string
                 <TouchableOpacity style={styles.pin} onPress={() => saveAll()} disabled={saving}>
                 <Text style={styles.pinText}>{saving ? 'Saving...' : 'Save'}</Text>
               </TouchableOpacity>
-                <Text style={styles.pinText}>Pet:</Text>
+                {/* Pets aren't built yet: keep the space so the buttons stay where they are, but hide the label */}
+                <Text style={[styles.pinText, { opacity: 0 }]} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">Pet:</Text>
             </View>
         </View>
       </View>

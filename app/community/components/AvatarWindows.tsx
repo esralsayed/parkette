@@ -1,5 +1,6 @@
 import { AppColors, AppFonts } from "@/constants/theme";
-import { Dimensions, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Dimensions, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
+import { phoneScaledWidth } from "@/constants/responsive";
 import { ActiveWindow } from "../hooks/useAvatar";
 const { width: screenWidth } = Dimensions.get('window'); 
 
@@ -120,6 +121,11 @@ interface WindowProps {
 }
 
 export function Window ({ onClose, activeWindow, onSelect, gender, unlockedItems = []}: WindowProps) {
+    // picture cells were 6% of the screen (about 23px on a phone); size them bigger there
+    const { width: liveW } = useWindowDimensions();
+    const scaledW = phoneScaledWidth(liveW, 2.5);
+    const cell = scaledW * 0.06;
+    const headFont = scaledW * 0.025;
     let name = "";
     let setObjects: string | any[] = []; 
 
@@ -146,15 +152,15 @@ export function Window ({ onClose, activeWindow, onSelect, gender, unlockedItems
     return (
         <View style={styles.window}>
             <View style={styles.upperWindow}>
-                <Text style={styles.windowText}>{name}</Text>
-                <TouchableOpacity onPress={onClose} style={styles.close}>
-                    <Text style={styles.windowX}>X</Text>
+                <Text style={[styles.windowText, { fontSize: headFont }]}>{name}</Text>
+                <TouchableOpacity onPress={onClose} style={[styles.close, { width: scaledW * 0.035, height: scaledW * 0.023 }]}>
+                    <Text style={[styles.windowX, { fontSize: headFont }]}>X</Text>
                 </TouchableOpacity>
             </View>
             <View style={styles.lowerWindow}>
-                <View style={styles.grid}>
+                <View style={[styles.grid, { padding: scaledW * 0.008, gap: scaledW * 0.012 }]}>
                     {rows.map((row, rowIndex) => (
-                        <View key={rowIndex} style={styles.row}>
+                        <View key={rowIndex} style={[styles.row, { gap: scaledW * 0.012 }]}>
                             {row.map((sticker) => {
                               const StickerComponent = sticker.component;
                               return (
@@ -164,7 +170,7 @@ export function Window ({ onClose, activeWindow, onSelect, gender, unlockedItems
                                   style={styles.cell}
                                   onPress={() => { console.log(sticker.id); onSelect(sticker.id) }}
                                 >
-                                  <StickerComponent width={screenWidth * 0.06} height={screenWidth * 0.06} />
+                                  <StickerComponent width={cell * 0.85} height={cell * 0.85} />
                                 </TouchableOpacity>
                               );
                             })}
